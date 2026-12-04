@@ -27,8 +27,6 @@ function MyTasks() {
     const status = new URLSearchParams(window.location.search).get("status");
     return ["All", "Not Started", "In Progress", "Completed"].includes(status) ? status : "All";
   });
-  const [categoryFilter, setCategoryFilter] = useState("All");
-  const [tagFilter, setTagFilter] = useState("All");
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -217,9 +215,6 @@ function MyTasks() {
     (t) => t.status === "In Progress",
   ).length;
   const completedCount = tasks.filter((t) => t.status === "Completed").length;
-  const categories = [...new Set(tasks.map((task) => task.category).filter(Boolean))].sort();
-  const allTags = [...new Set(tasks.flatMap((task) => task.tags || []))].sort();
-
   // Filter & Search logic for List View
   const filteredTasks = tasks.filter((task) => {
     const matchesSearch =
@@ -231,10 +226,7 @@ function MyTasks() {
     const matchesStatus =
       filterStatus === "All" || currentStatus === filterStatus;
 
-    const matchesCategory = categoryFilter === "All" || task.category === categoryFilter;
-    const matchesTag = tagFilter === "All" || (task.tags || []).includes(tagFilter);
-
-    return matchesSearch && matchesStatus && matchesCategory && matchesTag;
+    return matchesSearch && matchesStatus;
   });
 
   const getDueBadge = (dueDate, status) => {
@@ -291,17 +283,6 @@ function MyTasks() {
 
       {/* Filter and Search Bar */}
       <TasksSearchBar value={searchTerm} onChange={setSearchTerm} />
-      <div className="task-taxonomy-filters">
-        <select aria-label="Filter by category" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-          <option value="All">All categories</option>
-          {categories.map((category) => <option key={category} value={category}>{category}</option>)}
-        </select>
-        <select aria-label="Filter by tag" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
-          <option value="All">All tags</option>
-          {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
-        </select>
-      </div>
-
       {/* Task Count Info */}
       <div className="tasks-count-bar">
         <span>
