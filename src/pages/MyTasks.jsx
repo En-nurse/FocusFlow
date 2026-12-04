@@ -537,28 +537,31 @@ function MyTasks() {
                 />
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Category</label>
-                  <input value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} placeholder="เช่น งาน, เรียน, ส่วนตัว" />
-                </div>
-                <div className="form-group">
-                  <label>Tags</label>
-                  <input value={formData.tagsText} onChange={(e) => setFormData({ ...formData, tagsText: e.target.value })} placeholder="คั่นแต่ละ tag ด้วย comma" />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Checklist</label>
-                {formData.checklist.map((item, index) => (
-                  <div className="checklist-editor-row" key={`check-${index}`}>
-                    <input type="checkbox" checked={Boolean(item.done)} onChange={(e) => setFormData({ ...formData, checklist: formData.checklist.map((entry, i) => i === index ? { ...entry, done: e.target.checked } : entry) })} />
-                    <input value={item.text} onChange={(e) => setFormData({ ...formData, checklist: formData.checklist.map((entry, i) => i === index ? { ...entry, text: e.target.value } : entry) })} placeholder="Checklist item" />
-                    <button type="button" onClick={() => setFormData({ ...formData, checklist: formData.checklist.filter((_, i) => i !== index) })} aria-label="Remove checklist item">×</button>
+              <details className="task-extra-options" open={Boolean(editingTask)}>
+                <summary>More options · category, tags & checklist</summary>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Category</label>
+                    <input value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} placeholder="เช่น งาน, เรียน, ส่วนตัว" />
                   </div>
-                ))}
-                <button type="button" className="add-checklist-item" onClick={() => setFormData({ ...formData, checklist: [...formData.checklist, { text: "", done: false }] })}>+ Add checklist item</button>
-              </div>
+                  <div className="form-group">
+                    <label>Tags</label>
+                    <input value={formData.tagsText} onChange={(e) => setFormData({ ...formData, tagsText: e.target.value })} placeholder="คั่นแต่ละ tag ด้วย comma" />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Checklist</label>
+                  {formData.checklist.map((item, index) => (
+                    <div className="checklist-editor-row" key={`check-${index}`}>
+                      <input type="checkbox" checked={Boolean(item.done)} onChange={(e) => setFormData({ ...formData, checklist: formData.checklist.map((entry, i) => i === index ? { ...entry, done: e.target.checked } : entry) })} />
+                      <input value={item.text} onChange={(e) => setFormData({ ...formData, checklist: formData.checklist.map((entry, i) => i === index ? { ...entry, text: e.target.value } : entry) })} placeholder="Checklist item" />
+                      <button type="button" onClick={() => setFormData({ ...formData, checklist: formData.checklist.filter((_, i) => i !== index) })} aria-label="Remove checklist item">×</button>
+                    </div>
+                  ))}
+                  <button type="button" className="add-checklist-item" onClick={() => setFormData({ ...formData, checklist: [...formData.checklist, { text: "", done: false }] })}>+ Add checklist item</button>
+                </div>
+              </details>
 
               <div className="form-group">
                 <label>รายละเอียด</label>
