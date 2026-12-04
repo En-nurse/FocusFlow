@@ -28,7 +28,7 @@
 .workspace-member-list { display: flex; flex-direction: column; }
 .workspace-member { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 11px 0; border-bottom: 1px solid rgba(148,163,184,.1); }
 .workspace-member:first-child { padding-top: 2px; }
-.workspace-member-avatar { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 50%; background: color-mix(in srgb,var(--accent-color),transparent 82%); color: #bfdbfe; font-size: 13px; font-weight: 700; }
+.workspace-member-avatar { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; overflow: hidden; border: 1px solid color-mix(in srgb,var(--accent-color),transparent 45%); border-radius: 50%; background: color-mix(in srgb,var(--accent-color),transparent 82%); color: #bfdbfe; font-size: 13px; font-weight: 700; object-fit: cover; }
 .workspace-member-copy { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
 .workspace-member-copy strong, .workspace-member-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-member-copy strong { color: #e2e8f0; font-size: 12px; font-weight: 650; }

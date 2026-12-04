@@ -4,6 +4,7 @@ import { useSettings } from "../context/useSettings";
 import { useToast } from "../context/useToast";
 import { useTasks } from "../context/useTasks";
 import TaskComments from "../components/TaskComments";
+import UserAvatar from "../components/UserAvatar";
 import { formatDisplayDate, useLocalDateString } from "../lib/date";
 import "./Workspace.css";
 
@@ -269,7 +270,13 @@ function Workspace() {
               <>
                 <div className="workspace-member-list">
                   {members.map((member) => <div className="workspace-member" key={member.user_id}>
-                    <div className="workspace-member-avatar">{(member.display_name || member.email || "?").slice(0, 1).toUpperCase()}</div>
+                    <UserAvatar
+                      src={member.avatar_path}
+                      name={member.display_name}
+                      email={member.email}
+                      className="workspace-member-avatar"
+                      alt={member.display_name || member.email || ""}
+                    />
                     <div className="workspace-member-copy"><strong>{member.display_name}</strong><span>{member.email}</span></div>
                     <span className={`workspace-role ${member.role === "owner" ? "is-owner" : ""}`}>{member.role === "owner" ? t("เจ้าของ", "Owner") : member.role === "admin" ? t("ผู้ดูแล", "Admin") : t("สมาชิก", "Member")}</span>
                   </div>)}

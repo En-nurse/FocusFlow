@@ -2,6 +2,78 @@
   --accent-color: #3b82f6;
 }
 
+/* Task creation dialogs follow the active theme and platform accent. */
+html body .modal-backdrop .modal-content {
+  background: #172033;
+  border-color: rgba(148, 163, 184, .2);
+  box-shadow: 0 24px 60px rgba(2, 6, 23, .42);
+}
+
+html body .modal-backdrop .modal-header {
+  background: rgba(15, 23, 42, .38);
+  border-color: rgba(148, 163, 184, .14);
+}
+
+html body .modal-backdrop .modal-header h2 { color: #f8fafc; }
+html body .modal-backdrop .form-group label { color: #cbd5e1; }
+
+html body .modal-backdrop .form-group input,
+html body .modal-backdrop .form-group textarea,
+html body .modal-backdrop .form-group select {
+  background: #101a2c;
+  border-color: rgba(148, 163, 184, .2);
+  color: #f1f5f9;
+}
+
+html body .modal-backdrop .form-group input:focus,
+html body .modal-backdrop .form-group textarea:focus,
+html body .modal-backdrop .form-group select:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color), transparent 78%);
+}
+
+html body .modal-backdrop .color-swatch-btn.selected {
+  box-shadow: 0 0 0 2px #172033, 0 0 0 4px var(--accent-color);
+}
+
+html body .modal-backdrop .modal-actions { border-color: rgba(148, 163, 184, .14); }
+html body .modal-backdrop .btn-submit { background: var(--accent-color); box-shadow: 0 5px 16px color-mix(in srgb, var(--accent-color), transparent 72%); }
+html body .modal-backdrop .btn-submit:hover { filter: brightness(1.08); }
+
+[data-theme="light"] body .modal-backdrop .modal-content {
+  background: #ffffff;
+  border-color: #dbe3ed;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .2);
+}
+
+[data-theme="light"] body .modal-backdrop .modal-header {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] body .modal-backdrop .modal-header h2 { color: #0f172a; }
+[data-theme="light"] body .modal-backdrop .form-group label { color: #334155; }
+
+[data-theme="light"] body .modal-backdrop .form-group input,
+[data-theme="light"] body .modal-backdrop .form-group textarea,
+[data-theme="light"] body .modal-backdrop .form-group select {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme="light"] body .modal-backdrop .form-group input:focus,
+[data-theme="light"] body .modal-backdrop .form-group textarea:focus,
+[data-theme="light"] body .modal-backdrop .form-group select:focus {
+  background: #ffffff;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color), transparent 82%);
+}
+
+[data-theme="light"] body .modal-backdrop .modal-actions { border-color: #e2e8f0; }
+[data-theme="light"] body .modal-backdrop .btn-cancel { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+[data-theme="light"] body .modal-backdrop .btn-cancel:hover { background: #f1f5f9; color: #0f172a; }
+
 /* Accent color is shared by navigation and primary actions across the app. */
 html body .sidebar-link.active {
   background: var(--accent-color);
@@ -123,6 +195,8 @@ html body .calendar-primary-btn {
 [data-theme="light"] .sidebar-link.active {
   color: #ffffff;
 }
+
+[data-theme="light"] body .workspace-member-avatar { color: #1d4ed8; }
 
 [data-theme="light"] .sidebar-footer {
   background: #f8fafc;
