@@ -567,10 +567,10 @@ function Settings() {
       </section>
       <section className="settings-panel danger-zone">
         <h3>{tr("พื้นที่ดำเนินการถาวร", "Danger zone")}</h3>
-        <SettingRow title={tr("ลบ Tasks ทั้งหมด", "Delete all tasks")} description={tr(`ลบงานและไฟล์แนบทั้งหมดในบัญชี (${tasks.length} รายการ)`, `Delete all ${tasks.length} tasks and their attachments`)}>
+        <SettingRow title={tr("ลบ Tasks ทั้งหมด", "Delete all tasks")}>
           <button type="button" className="settings-danger-btn" disabled={deletingTasks || tasks.length === 0} onClick={confirmDeleteTasks}>{deletingTasks ? tr("กำลังลบ...", "Deleting...") : tr("ลบ Tasks", "Delete tasks")}</button>
         </SettingRow>
-        <SettingRow title={tr("ลบบัญชีผู้ใช้งาน", "Delete account")} description={tr("ต้อง Deploy Edge Function delete-account ก่อนจึงจะใช้งานได้", "Deploy the delete-account Edge Function before using this action")}>
+        <SettingRow title={tr("ลบบัญชีผู้ใช้งาน", "Delete account")}>
           <button type="button" className="settings-danger-btn" disabled={deletingAccount} onClick={confirmDeleteAccount}>{deletingAccount ? tr("กำลังลบ...", "Deleting...") : tr("ลบบัญชี", "Delete account")}</button>
         </SettingRow>
       </section>
