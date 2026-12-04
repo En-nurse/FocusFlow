@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./Login.css";
 
 import InputField from "../components/InputField";
 import Button from "../components/Button";
 import { EyeIcon, EyeOffIcon } from "../components/EyeIcons";
 import { supabase } from "../lib/supabase";
+import { getDefaultLandingPreference } from "../lib/preferences";
 
 function LoginForm() {
+  const location = useLocation();
+  const successMessage = location.state?.successMessage || "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -39,7 +42,16 @@ function LoginForm() {
       }
 
       if (data?.user) {
-        navigate("/dashboard");
+        const inviteRedirect = location.state?.redirectTo;
+        if (typeof inviteRedirect === "string" && inviteRedirect.startsWith("/invite/")) {
+          navigate(inviteRedirect, { replace: true });
+          return;
+        }
+        const remoteLanding = data.user.user_metadata?.focusflow_settings?.defaultLanding;
+        const landing = ["dashboard", "tasks", "calendar"].includes(remoteLanding)
+          ? remoteLanding
+          : getDefaultLandingPreference();
+        navigate(`/${landing}`);
       }
     } catch {
       setErrorMessage("เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง");
@@ -52,6 +64,10 @@ function LoginForm() {
     <div className="login-container">
       <div className="login-box">
         <h1>Login</h1>
+
+        {successMessage && !errorMessage && (
+          <div className="login-success-message">{successMessage}</div>
+        )}
 
         {errorMessage && (
           <div className="login-error-message">{errorMessage}</div>
@@ -88,6 +104,10 @@ function LoginForm() {
               </button>
             }
           />
+
+          <div className="forgot-password-row">
+            <Link to="/forgot-password">ลืมรหัสผ่าน?</Link>
+          </div>
 
           <Button type="submit" disabled={loading}>
             {loading ? "กำลังเข้าสู่ระบบ..." : "Login"}

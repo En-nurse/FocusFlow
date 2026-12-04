@@ -1,0 +1,307 @@
+:root {
+  --accent-color: #3b82f6;
+}
+
+/* Accent color is shared by navigation and primary actions across the app. */
+html body .sidebar-link.active {
+  background: var(--accent-color);
+  border-color: color-mix(in srgb, var(--accent-color), white 24%);
+}
+
+html body .add-task-btn,
+html body .save-profile-btn,
+html body .btn-submit,
+html body .tasks-primary-btn,
+html body .calendar-primary-btn {
+  background: var(--accent-color);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+[data-theme="light"] body,
+[data-theme="light"] #root,
+[data-theme="light"] .app-layout,
+[data-theme="light"] .app-main-viewport {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+[data-theme="light"] .app-main-viewport {
+  background-image: radial-gradient(circle at 85% 10%, color-mix(in srgb, var(--accent-color), transparent 94%) 0%, transparent 45%);
+}
+
+[data-theme="light"] .app-sidebar {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .settings-category-nav,
+[data-theme="light"] .settings-content,
+[data-theme="light"] .settings-panel {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .05);
+}
+
+[data-theme="light"] .settings-content-header { border-color: #e2e8f0; }
+[data-theme="light"] .settings-content-header h2,
+[data-theme="light"] .settings-panel h3,
+[data-theme="light"] .settings-row-copy strong,
+[data-theme="light"] .settings-avatar-actions strong { color: #0f172a; }
+[data-theme="light"] .setting-row { border-color: #e2e8f0; }
+[data-theme="light"] .setting-row-copy strong,
+[data-theme="light"] .settings-input-group { color: #334155; }
+[data-theme="light"] .settings-input-group input,
+[data-theme="light"] .settings-input-group textarea,
+[data-theme="light"] .setting-row-control select {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+[data-theme="light"] .settings-secondary-btn,
+[data-theme="light"] .settings-reset-btn { color: #334155; border-color: #cbd5e1; background: #f8fafc; }
+[data-theme="light"] .settings-category-btn { color: #475569; }
+[data-theme="light"] .settings-category-btn:hover { color: #0f172a; background: #f1f5f9; }
+[data-theme="light"] .settings-category-btn.active { color: #0f172a; }
+[data-theme="light"] .settings-category-btn.active small { color: #475569; }
+[data-theme="light"] .settings-category-icon { border-color: #e2e8f0; background: #f8fafc; }
+[data-theme="light"] .settings-toggle { border-color: #cbd5e1; background: #cbd5e1; }
+[data-theme="light"] .settings-toggle.is-on { border-color: var(--accent-color); background: var(--accent-color); }
+[data-theme="light"] .settings-avatar-frame { background: #e2e8f0; }
+[data-theme="light"] .danger-zone { background: #fffafa; border-color: #fecaca; }
+[data-theme="light"] .danger-zone h3 { color: #b91c1c; }
+[data-theme="light"] .theme-option { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+[data-theme="light"] .theme-option.selected { color: #0f172a; }
+[data-theme="light"] .accent-swatch { border-color: #fff; }
+
+[data-theme="light"] .brand-title-row h2,
+[data-theme="light"] .user-name,
+[data-theme="light"] .dash-title,
+[data-theme="light"] .profile-title,
+[data-theme="light"] .settings-title,
+[data-theme="light"] .page-title,
+[data-theme="light"] .settings-card-heading h2 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .sidebar-link {
+  color: #475569;
+}
+
+[data-theme="light"] .sidebar-settings-trigger:not(.active) {
+  color: #475569;
+}
+
+[data-theme="light"] .sidebar-settings-submenu {
+  border-left-color: #e2e8f0;
+}
+
+[data-theme="light"] .sidebar-settings-subitem {
+  color: #475569;
+}
+
+[data-theme="light"] .sidebar-settings-subitem:hover {
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+[data-theme="light"] .sidebar-settings-subitem.active {
+  color: #1d4ed8;
+  background: #dbeafe;
+  font-weight: 650;
+}
+
+[data-theme="light"] .sidebar-link:hover {
+  color: #1e3a8a;
+  background: #eff6ff;
+}
+
+[data-theme="light"] .sidebar-link.active {
+  color: #ffffff;
+}
+
+[data-theme="light"] .sidebar-footer {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .user-profile-preview,
+[data-theme="light"] .settings-card,
+[data-theme="light"] .profile-card,
+[data-theme="light"] .dashboard-card,
+[data-theme="light"] .stat-card,
+[data-theme="light"] .task-card,
+[data-theme="light"] .calendar-grid-card,
+[data-theme="light"] .calendar-nav-controls,
+[data-theme="light"] .kanban-column,
+[data-theme="light"] .upcoming-row {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme="light"] .settings-desc,
+[data-theme="light"] .settings-card-heading p,
+[data-theme="light"] .dash-desc,
+[data-theme="light"] .profile-desc,
+[data-theme="light"] .page-desc,
+[data-theme="light"] .stat-caption,
+[data-theme="light"] .upcoming-date,
+[data-theme="light"] .task-card-desc {
+  color: #64748b;
+}
+
+[data-theme="light"] .settings-field,
+[data-theme="light"] .settings-field select,
+[data-theme="light"] .settings-reset-btn,
+[data-theme="light"] .nav-btn {
+  color: #334155;
+}
+
+[data-theme="light"] .settings-field select {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .task-card-title,
+[data-theme="light"] .upcoming-title,
+[data-theme="light"] .summary-name,
+[data-theme="light"] .card-header h3 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .confirm-modal-box,
+[data-theme="light"] .toast-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .confirm-title,
+[data-theme="light"] .toast-message-text {
+  color: #0f172a;
+}
+
+[data-theme="light"] .confirm-message,
+[data-theme="light"] .profile-desc,
+[data-theme="light"] .settings-panel-desc,
+[data-theme="light"] .setting-row-copy p,
+[data-theme="light"] .settings-inline-note,
+[data-theme="light"] .settings-storage-note { color: #64748b; }
+
+[data-theme="light"] .login-box,
+[data-theme="light"] .register-box {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .login-box h1,
+[data-theme="light"] .register-box h1 {
+  color: #0f172a;
+}
+
+[data-theme="light"] .login-container,
+[data-theme="light"] .register-container { background: #f1f5f9; }
+
+[data-theme="light"] input,
+[data-theme="light"] textarea,
+[data-theme="light"] select {
+  color-scheme: light;
+}
+
+/* Keep the task and calendar screens readable when the light theme is active. */
+[data-theme="light"] .tv-title,
+[data-theme="light"] .kanban-header .page-title,
+[data-theme="light"] .detail-header h3,
+[data-theme="light"] .current-month-display {
+  color: #0f172a;
+}
+
+[data-theme="light"] .tv-desc,
+[data-theme="light"] .kanban-header .page-desc,
+[data-theme="light"] .tasks-count-bar,
+[data-theme="light"] .tasks-count-bar strong {
+  color: #64748b;
+}
+
+[data-theme="light"] .tv-toolbar,
+[data-theme="light"] .status-tabs-row,
+[data-theme="light"] .tv-switch-group,
+[data-theme="light"] .calendar-detail-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .06);
+}
+
+[data-theme="light"] .tv-search input,
+[data-theme="light"] .kanban-search-box input,
+[data-theme="light"] .filter-select,
+[data-theme="light"] .tv-filter-select,
+[data-theme="light"] .task-taxonomy-filters select {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme="light"] .tv-search input::placeholder,
+[data-theme="light"] .kanban-search-box input::placeholder {
+  color: #94a3b8;
+}
+
+[data-theme="light"] .status-tab-btn { color: #64748b; }
+[data-theme="light"] .status-tab-btn:hover { color: #1e293b; background: #f1f5f9; }
+[data-theme="light"] .status-tab-btn.active { color: #1e3a8a; background: #dbeafe; border-color: #bfdbfe; box-shadow: none; }
+[data-theme="light"] .tab-count { background: #e2e8f0; color: #475569; }
+[data-theme="light"] .status-tab-btn.active .tab-count { background: var(--accent-color); color: #fff; }
+[data-theme="light"] .tv-switch-group { background: #e2e8f0; border-color: #dbe3ed; }
+[data-theme="light"] .tv-switch-btn { color: #475569; font-family: inherit; }
+[data-theme="light"] .tv-switch-btn:hover { color: #1e293b; background: rgba(255,255,255,.72); }
+[data-theme="light"] .tv-switch-btn.active { color: #1d4ed8; background: #ffffff; border-color: #bfdbfe; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+[data-theme="light"] .tv-filter-select { color: #334155; font: inherit; font-size: 13px; font-weight: 600; }
+[data-theme="light"] .tv-filter-select:hover,
+[data-theme="light"] .tv-filter-select:focus { color: #0f172a; border-color: #94a3b8; }
+
+[data-theme="light"] .calendar-nav-controls { background: #fff; border-color: #e2e8f0; }
+[data-theme="light"] .calendar-grid-card { background: #fff; }
+[data-theme="light"] .calendar-cell { background: #f8fafc; border-color: #e2e8f0; }
+[data-theme="light"] .calendar-cell:not(.empty):hover { background: #eff6ff; box-shadow: 0 4px 12px rgba(15, 23, 42, .08); }
+[data-theme="light"] .calendar-cell.today { background: #eff6ff; border-color: #93c5fd; }
+[data-theme="light"] .cell-day-number,
+[data-theme="light"] .weekday-label { color: #475569; }
+[data-theme="light"] .detail-header { border-color: #e2e8f0; }
+[data-theme="light"] .selected-date-text { color: #2563eb; }
+[data-theme="light"] .date-task-title { color: #1e293b; }
+[data-theme="light"] .timeline-item-card { background: #f8fafc; border-color: #e2e8f0; }
+[data-theme="light"] .task-quick-check-btn { color: #fff; }
+[data-theme="light"] .no-tasks-icon-box { background: #f1f5f9; color: #64748b; }
+
+[data-theme="light"] .kanban-column { background: #fff; border-color: #e2e8f0; }
+[data-theme="light"] .column-header { border-bottom-color: #e2e8f0; }
+[data-theme="light"] .column-header h3,
+[data-theme="light"] .column-title,
+[data-theme="light"] .column-count { color: #1e293b; }
+[data-theme="light"] .kanban-card { background: #f8fafc; border-color: #e2e8f0; box-shadow: 0 2px 8px rgba(15, 23, 42, .08); }
+[data-theme="light"] .kanban-card-title { color: #0f172a; }
+[data-theme="light"] .kanban-card-desc { color: #64748b; }
+[data-theme="light"] .kanban-search-box input:focus { background: #fff; }
+[data-theme="light"] .filter-select:hover,
+[data-theme="light"] .filter-select:focus { color: #0f172a; border-color: #94a3b8; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-layout { flex-direction: column; }
+}

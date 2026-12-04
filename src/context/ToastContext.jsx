@@ -1,12 +1,36 @@
 import { useState, useCallback, useEffect } from 'react';
 import { ToastContext } from './toastContextDef';
+import { useSettings } from './useSettings';
 import './Toast.css';
 
 export function ToastProvider({ children }) {
+  const { settings } = useSettings();
   const [toasts, setToasts] = useState([]);
   const [confirmState, setConfirmState] = useState(null);
 
   const showToast = useCallback((message, type = 'success', duration = 3200) => {
+    if (settings.notifications.sound) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          const audio = new AudioContextClass();
+          audio.resume().then(() => {
+            const oscillator = audio.createOscillator();
+            const gain = audio.createGain();
+            oscillator.frequency.value = 740;
+            gain.gain.setValueAtTime(0.035, audio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.12);
+            oscillator.connect(gain);
+            gain.connect(audio.destination);
+            oscillator.start();
+            oscillator.stop(audio.currentTime + 0.12);
+            oscillator.onended = () => audio.close();
+          }).catch(() => audio.close());
+        }
+      } catch {
+        // Audio may be blocked by the browser until the user interacts with the page.
+      }
+    }
     const id = Date.now().toString() + Math.random().toString(36).substring(2, 5);
     const newToast = { id, message, type };
 
@@ -15,7 +39,7 @@ export function ToastProvider({ children }) {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, duration);
-  }, []);
+  }, [settings.notifications.sound]);
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));

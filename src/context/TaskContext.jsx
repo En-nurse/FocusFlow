@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { TaskContext } from "./taskContextDef";
 import { DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import { supabase } from "../lib/supabase";
+import { getLocalDateString } from "../lib/date";
 import {
   uploadTaskImage,
   removeStorageFile,
@@ -13,6 +14,19 @@ const DEFAULT_USER = {
   email: "",
   bio: "",
   avatarUrl: "",
+};
+
+const mapUserFromAuth = (authUser, savedProfile = {}) => {
+  const metadata = authUser.user_metadata || {};
+  const hasRemoteAvatar = Object.prototype.hasOwnProperty.call(metadata, "avatar_path");
+  return {
+    ...DEFAULT_USER,
+    ...savedProfile,
+    name: metadata.full_name || savedProfile.name || authUser.email?.split("@")[0] || DEFAULT_USER.name,
+    email: authUser.email || savedProfile.email || "",
+    bio: metadata.bio ?? savedProfile.bio ?? "",
+    avatarUrl: hasRemoteAvatar ? (metadata.avatar_path || "") : (savedProfile.avatarUrl || ""),
+  };
 };
 
 // แปลงข้อมูลจาก Supabase ให้ตรงกับรูปแบบที่ React ใช้
@@ -27,6 +41,11 @@ const mapTaskFromDatabase = (task) => ({
   dueDate: task.due_date ? task.due_date.split("T")[0] : "",
   color: task.color || DEFAULT_TASK_COLOR,
   imageUrl: task.image_url || "",
+  category: task.category || "",
+  tags: Array.isArray(task.tags) ? task.tags : [],
+  checklist: Array.isArray(task.checklist) ? task.checklist : [],
+  workspaceId: task.workspace_id || "",
+  assignedTo: task.assigned_to || "",
 });
 
 export function TaskProvider({ children }) {
@@ -70,15 +89,38 @@ export function TaskProvider({ children }) {
     setTasksError(null);
 
     try {
-      const { data, error } = await supabase
+      const { data: ownTasks, error: ownError } = await supabase
         .from("tasks")
         .select("*")
         .eq("user_id", targetUserId)
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (ownError) throw ownError;
 
-      const formattedTasks = (data || []).map(mapTaskFromDatabase);
+      let rows = ownTasks || [];
+      try {
+        const { data: memberships, error: membershipError } = await supabase
+          .from("workspace_members")
+          .select("workspace_id")
+          .eq("user_id", targetUserId);
+        if (membershipError) throw membershipError;
+        const workspaceIds = [...new Set((memberships || []).map((item) => item.workspace_id))];
+        if (workspaceIds.length) {
+          const { data: sharedTasks, error: sharedError } = await supabase
+            .from("tasks")
+            .select("*")
+            .in("workspace_id", workspaceIds)
+            .order("created_at", { ascending: false });
+          if (sharedError) throw sharedError;
+          const taskIds = new Set(rows.map((task) => task.id));
+          rows = [...rows, ...(sharedTasks || []).filter((task) => !taskIds.has(task.id))];
+        }
+      } catch (workspaceError) {
+        // Keep personal tasks available before the Workspace migration is installed.
+        console.info("โหลด Workspace tasks ไม่ได้:", workspaceError.message);
+      }
+
+      const formattedTasks = rows.map(mapTaskFromDatabase);
       setTasks(formattedTasks);
 
       // แคชข้อมูล tasks แยกตามบัญชีผู้ใช้ (ไม่ลบหรือเขียนทับ app_my_tasks เดิม)
@@ -131,26 +173,14 @@ export function TaskProvider({ children }) {
           // ignore
         }
 
-        fetchTasks(authUser.id);
+        fetchTasks(authUser.id).catch(() => {});
 
         const userProfileKey = `app_my_profile_${authUser.id}`;
         try {
           const saved = localStorage.getItem(userProfileKey);
-          if (saved) {
-            setUser(JSON.parse(saved));
-          } else {
-            const newProfile = {
-              name:
-                authUser.user_metadata?.full_name ||
-                authUser.email?.split("@")[0] ||
-                "ผู้ใช้งาน",
-              email: authUser.email || "",
-              bio: "",
-              avatarUrl: "",
-            };
-            setUser(newProfile);
-            localStorage.setItem(userProfileKey, JSON.stringify(newProfile));
-          }
+          const profile = mapUserFromAuth(authUser, saved ? JSON.parse(saved) : {});
+          setUser(profile);
+          localStorage.setItem(userProfileKey, JSON.stringify(profile));
         } catch {
           // ignore error
         }
@@ -174,26 +204,14 @@ export function TaskProvider({ children }) {
           // ignore
         }
 
-        fetchTasks(authUser.id);
+        fetchTasks(authUser.id).catch(() => {});
 
         const userProfileKey = `app_my_profile_${authUser.id}`;
         try {
           const saved = localStorage.getItem(userProfileKey);
-          if (saved) {
-            setUser(JSON.parse(saved));
-          } else {
-            const newProfile = {
-              name:
-                authUser.user_metadata?.full_name ||
-                authUser.email?.split("@")[0] ||
-                "ผู้ใช้งาน",
-              email: authUser.email || "",
-              bio: "",
-              avatarUrl: "",
-            };
-            setUser(newProfile);
-            localStorage.setItem(userProfileKey, JSON.stringify(newProfile));
-          }
+          const profile = mapUserFromAuth(authUser, saved ? JSON.parse(saved) : {});
+          setUser(profile);
+          localStorage.setItem(userProfileKey, JSON.stringify(profile));
         } catch {
           // ignore error
         }
@@ -236,10 +254,10 @@ export function TaskProvider({ children }) {
     if (authError) throw authError;
     if (!authUser) throw new Error("กรุณาเข้าสู่ระบบก่อนเพิ่มงาน");
 
-    const { data, error } = await supabase
-      .from("tasks")
-      .insert({
+    const payload = {
         user_id: authUser.id,
+        workspace_id: newTask.workspaceId || null,
+        assigned_to: newTask.assignedTo || null,
         title: newTask.title?.trim() || "",
         description: newTask.description?.trim() || "",
         status: newTask.status || "Not Started",
@@ -248,9 +266,23 @@ export function TaskProvider({ children }) {
         start_date: newTask.startDate || null,
         color: newTask.color || DEFAULT_TASK_COLOR,
         image_url: newTask.imageUrl || null,
-      })
+        category: newTask.category || null,
+        tags: Array.isArray(newTask.tags) ? newTask.tags : [],
+        checklist: Array.isArray(newTask.checklist) ? newTask.checklist : [],
+      };
+    let { data, error } = await supabase
+      .from("tasks")
+      .insert(payload)
       .select()
       .single();
+
+    // Keep personal task creation compatible until the optional Workspace migration is applied.
+    if (error && !newTask.workspaceId && !newTask.assignedTo && /workspace_id|assigned_to/i.test(error.message || "")) {
+      const personalPayload = { ...payload };
+      delete personalPayload.workspace_id;
+      delete personalPayload.assigned_to;
+      ({ data, error } = await supabase.from("tasks").insert(personalPayload).select().single());
+    }
 
     if (error) throw error;
 
@@ -273,7 +305,7 @@ export function TaskProvider({ children }) {
       uploadedStoragePath = await uploadTaskImage(newTask.imageFile, authUser.id);
     }
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = getLocalDateString();
     const createdDate = newTask.createdAt || today;
     const targetDueDate = newTask.dueDate || newTask.startDate || createdDate;
 
@@ -358,6 +390,11 @@ export function TaskProvider({ children }) {
     if (updatedFields.startDate !== undefined) dbPayload.start_date = updatedFields.startDate || null;
     if (updatedFields.dueDate !== undefined) dbPayload.due_date = updatedFields.dueDate || null;
     if (updatedFields.color !== undefined) dbPayload.color = updatedFields.color;
+    if (updatedFields.category !== undefined) dbPayload.category = updatedFields.category.trim() || null;
+    if (updatedFields.tags !== undefined) dbPayload.tags = Array.isArray(updatedFields.tags) ? updatedFields.tags : [];
+    if (updatedFields.checklist !== undefined) dbPayload.checklist = Array.isArray(updatedFields.checklist) ? updatedFields.checklist : [];
+    if (updatedFields.workspaceId !== undefined) dbPayload.workspace_id = updatedFields.workspaceId || null;
+    if (updatedFields.assignedTo !== undefined) dbPayload.assigned_to = updatedFields.assignedTo || null;
 
     // จัดการ image_url สำหรับบันทึกลงฐานข้อมูล
     if (uploadedStoragePath) {
@@ -371,7 +408,6 @@ export function TaskProvider({ children }) {
         .from("tasks")
         .update(dbPayload)
         .eq("id", id)
-        .eq("user_id", authUser.id)
         .select()
         .single();
 
@@ -432,8 +468,7 @@ export function TaskProvider({ children }) {
     const { error } = await supabase
       .from("tasks")
       .delete()
-      .eq("id", id)
-      .eq("user_id", authUser.id);
+      .eq("id", id);
 
     if (error) throw error;
 
@@ -474,7 +509,6 @@ export function TaskProvider({ children }) {
       .from("tasks")
       .update({ status: newStatus })
       .eq("id", id)
-      .eq("user_id", authUser.id)
       .select()
       .single();
 

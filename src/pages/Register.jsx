@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./Register.css";
 
 import InputField from "../components/InputField";
 import Button from "../components/Button";
 import { EyeIcon, EyeOffIcon } from "../components/EyeIcons";
 import { supabase } from "../lib/supabase";
+import { getDefaultLandingPreference } from "../lib/preferences";
 
 function Register() {
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -50,9 +52,13 @@ function Register() {
     setLoading(true);
 
     try {
+      const inviteRedirect = typeof location.state?.redirectTo === "string" && location.state.redirectTo.startsWith("/invite/")
+        ? location.state.redirectTo
+        : "";
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
+        ...(inviteRedirect ? { options: { emailRedirectTo: `${window.location.origin}${inviteRedirect}` } } : {}),
       });
 
       if (error) {
@@ -74,7 +80,15 @@ function Register() {
 
       // หากสมัครแล้วได้ Session ทันที (ไม่ต้องยืนยันอีเมล)
       if (data?.session) {
-        navigate("/dashboard");
+        if (inviteRedirect) {
+          navigate(inviteRedirect, { replace: true });
+          return;
+        }
+        const remoteLanding = data.user?.user_metadata?.focusflow_settings?.defaultLanding;
+        const landing = ["dashboard", "tasks", "calendar"].includes(remoteLanding)
+          ? remoteLanding
+          : getDefaultLandingPreference();
+        navigate(`/${landing}`);
         return;
       }
 

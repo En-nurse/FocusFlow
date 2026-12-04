@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTasks } from "../context/useTasks";
 import { useToast } from "../context/useToast";
 import { TASK_COLORS, DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import TaskImage from "../components/TaskImage";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
+import { formatDisplayDate, useLocalDateString } from "../lib/date";
 import "./Dashboard.css";
 
 function Dashboard() {
-  const { tasks, user, addTask, updateTask, updateTaskStatus, loadingTasks } = useTasks();
+  const { tasks, user, addTask, updateTask, updateTaskStatus } = useTasks();
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -19,6 +21,7 @@ function Dashboard() {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
+    startDate: "",
     dueDate: "",
     priority: "Normal",
     color: DEFAULT_TASK_COLOR,
@@ -32,6 +35,7 @@ function Dashboard() {
     setFormData({
       title: "",
       description: "",
+      startDate: "",
       dueDate: "",
       priority: "Normal",
       color: DEFAULT_TASK_COLOR,
@@ -47,6 +51,7 @@ function Dashboard() {
     setFormData({
       title: task.title || "",
       description: task.description || "",
+      startDate: task.startDate || "",
       dueDate: task.dueDate || "",
       priority: task.priority || "Normal",
       color: task.color || DEFAULT_TASK_COLOR,
@@ -100,6 +105,11 @@ function Dashboard() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim() || isSubmitting) return;
+
+    if (formData.startDate && formData.dueDate && formData.startDate > formData.dueDate) {
+      showToast("วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด", "error");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -164,59 +174,86 @@ function Dashboard() {
         : "สวัสดีตอนเย็น";
   });
 
-  // Weekly Activity (Mon - Sun)
-  const daysOfWeek = [
-    { day: "จ.", label: "จันทร์", dayIndex: 1 },
-    { day: "อ.", label: "อังคาร", dayIndex: 2 },
-    { day: "พ.", label: "พุธ", dayIndex: 3 },
-    { day: "พฤ.", label: "พฤหัสฯ", dayIndex: 4 },
-    { day: "ศ.", label: "ศุกร์", dayIndex: 5 },
-    { day: "ส.", label: "เสาร์", dayIndex: 6 },
-    { day: "อา.", label: "อาทิตย์", dayIndex: 0 },
+  // ===== Date helpers (ใช้เวลาท้องถิ่น) =====
+  const toLocalDateStr = (d) => {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const formatShortDate = (dateStr) => {
+    return formatDisplayDate(dateStr, { compact: true });
+  };
+  const formatDateRange = (start, end) => {
+    if (!start && !end) return "ไม่ระบุกำหนดส่ง";
+    if (!start || start === end) return formatShortDate(end || start);
+    if (!end) return formatShortDate(start);
+    return `${formatShortDate(start)} – ${formatShortDate(end)}`;
+  };
+
+  const todayStr = useLocalDateString();
+  const today = new Date(`${todayStr}T00:00:00`);
+
+  // Weekly Activity: งานที่ครบกำหนดในสัปดาห์ปัจจุบัน (จันทร์ - อาทิตย์)
+  const mondayOffset = (today.getDay() + 6) % 7;
+  const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - mondayOffset);
+  const dayNames = [
+    { day: "จ.", label: "จันทร์" },
+    { day: "อ.", label: "อังคาร" },
+    { day: "พ.", label: "พุธ" },
+    { day: "พฤ.", label: "พฤหัสฯ" },
+    { day: "ศ.", label: "ศุกร์" },
+    { day: "ส.", label: "เสาร์" },
+    { day: "อา.", label: "อาทิตย์" },
   ];
-
-  const countsByDay = [0, 0, 0, 0, 0, 0, 0];
-  tasks.forEach((t) => {
-    if (t.dueDate) {
-      const d = new Date(t.dueDate + "T00:00:00");
-      if (!isNaN(d.getTime())) {
-        countsByDay[d.getDay()] += 1;
-      }
-    }
+  const weekDays = dayNames.map((item, i) => {
+    const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+    return { ...item, dateStr: toLocalDateStr(d) };
   });
+  const weekStartStr = weekDays[0].dateStr;
+  const weekEndStr = weekDays[6].dateStr;
 
-  const maxCount = Math.max(...countsByDay, 1);
+  const weekCounts = weekDays.map(
+    (wd) => tasks.filter((t) => t.dueDate === wd.dateStr).length,
+  );
+  const maxCount = Math.max(...weekCounts, 1);
 
-  const weeklyData = daysOfWeek.map((item) => {
-    const count = countsByDay[item.dayIndex];
-    const height =
-      count > 0 ? `${Math.round((count / maxCount) * 100)}%` : "10%";
+  const weeklyData = weekDays.map((item, i) => {
+    const count = weekCounts[i];
     return {
       ...item,
       count,
-      height,
+      isToday: item.dateStr === todayStr,
+      height: count > 0 ? `${Math.round((count / maxCount) * 100)}%` : "10%",
     };
   });
+  const weekTotal = weekCounts.reduce((a, b) => a + b, 0);
 
   const mostActiveDay = weeklyData.reduce(
     (max, cur) => (cur.count > max.count ? cur : max),
     { label: "-", count: 0 },
   );
 
-  const recentTasks = tasks.slice(0, 5);
+  // Upcoming & Overdue: งานที่ยังไม่เสร็จ และครบกำหนดภายใน 7 วัน (รวมงานที่เลยกำหนด)
+  const in7Days = toLocalDateStr(
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7),
+  );
+  const daysUntil = (dateStr) =>
+    Math.round(
+      (new Date(dateStr + "T00:00:00") - new Date(todayStr + "T00:00:00")) / 86400000,
+    );
+  const upcomingTasks = tasks
+    .filter((t) => t.status !== "Completed" && t.dueDate && t.dueDate <= in7Days)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const overdueCount = upcomingTasks.filter((t) => t.dueDate < todayStr).length;
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "Completed":
-        return <span className="status-pill completed">สำเร็จ</span>;
-      case "In Progress":
-        return <span className="status-pill inprogress">กำลังทำ</span>;
-      case "Not Started":
-        return <span className="status-pill notstarted">รอดำเนินการ</span>;
-      default:
-        return <span className="status-pill">{status}</span>;
-    }
+  const getUrgency = (dueDate) => {
+    const diff = daysUntil(dueDate);
+    if (diff < 0) return { cls: "overdue", text: `เลยกำหนด ${Math.abs(diff)} วัน` };
+    if (diff === 0) return { cls: "today", text: "ครบกำหนดวันนี้" };
+    if (diff === 1) return { cls: "soon", text: "พรุ่งนี้" };
+    return { cls: "soon", text: `อีก ${diff} วัน` };
   };
+
+  const goToTasks = (status) => navigate(`/tasks?view=list&status=${encodeURIComponent(status)}`);
 
   return (
     <div className="dashboard-page">
@@ -224,11 +261,11 @@ function Dashboard() {
       <div className="dashboard-topbar">
         <div className="topbar-welcome">
           <div className="welcome-tag">DAILY OVERVIEW</div>
-          <h1 className="page-title">
+          <h1 className="dash-title">
             {greeting},{" "}
             <span className="gradient-text">{user.name || "ผู้ใช้งาน"}</span>
           </h1>
-          <p className="page-desc">
+          <p className="dash-desc">
             {totalTasks > 0
               ? `คุณมีงานค้างอยู่ ${totalTasks - completedTasks} รายการ และทำเสร็จแล้ว ${completedTasks} รายการ`
               : "เริ่มต้นวางแผนงานของคุณให้มีประสิทธิภาพได้ที่นี่"}
@@ -259,7 +296,7 @@ function Dashboard() {
       {/* 4 Stat Cards */}
       <div className="stats-row">
         {/* Total Tasks */}
-        <div className="stat-card total-card">
+        <div className="stat-card total-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("All")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("All"); } }} title="ดูงานทั้งหมด">
           <div className="stat-header">
             <span className="stat-label">Total Tasks</span>
             <div className="stat-icon blue">
@@ -288,7 +325,7 @@ function Dashboard() {
         </div>
 
         {/* Completed Tasks */}
-        <div className="stat-card completed-card">
+        <div className="stat-card completed-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("Completed")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("Completed"); } }} title="ดูงานที่เสร็จสิ้น">
           <div className="stat-header">
             <span className="stat-label">Completed</span>
             <div className="stat-icon green">
@@ -320,7 +357,7 @@ function Dashboard() {
         </div>
 
         {/* In Progress */}
-        <div className="stat-card progress-card">
+        <div className="stat-card progress-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("In Progress")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("In Progress"); } }} title="ดูงานที่กำลังทำ">
           <div className="stat-header">
             <span className="stat-label">In Progress</span>
             <div className="stat-icon amber">
@@ -349,7 +386,7 @@ function Dashboard() {
         </div>
 
         {/* Not Started */}
-        <div className="stat-card pending-card">
+        <div className="stat-card pending-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("Not Started")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("Not Started"); } }} title="ดูงานที่รอดำเนินการ">
           <div className="stat-header">
             <span className="stat-label">Not Started</span>
             <div className="stat-icon slate">
@@ -385,9 +422,11 @@ function Dashboard() {
             <div>
               <div className="card-tag">ANALYTICS</div>
               <h3>Weekly Activity</h3>
-              <p>ปริมาณงานตามกำหนดส่งในสัปดาห์นี้</p>
+              <p>งานที่ครบกำหนดในสัปดาห์นี้ ({weekTotal} งาน)</p>
             </div>
-            <span className="badge-pill">7 วันล่าสุด</span>
+            <span className="badge-pill">
+              {formatShortDate(weekStartStr)} – {formatShortDate(weekEndStr)}
+            </span>
           </div>
 
           <div className="chart-canvas">
@@ -399,19 +438,19 @@ function Dashboard() {
 
             <div className="chart-bars-container">
               {weeklyData.map((item, idx) => (
-                <div key={idx} className="chart-col">
+                <div key={idx} className={`chart-col ${item.isToday ? "is-today" : ""}`}>
                   <div className="bar-track">
                     <div
                       className={`bar-fill ${item.count > 0 ? "active" : ""}`}
                       style={{ height: item.height }}
-                      title={`${item.label}: ${item.count} งาน`}
+                      title={`${item.label} ${formatShortDate(item.dateStr)}: ${item.count} งาน`}
                     >
                       {item.count > 0 && (
                         <span className="bar-tooltip">{item.count}</span>
                       )}
                     </div>
                   </div>
-                  <span className="bar-label">{item.day}</span>
+                  <span className="bar-label">{item.isToday ? "วันนี้" : item.day}</span>
                 </div>
               ))}
             </div>
@@ -453,180 +492,68 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* Recent Tasks */}
-        <div className="dashboard-card recent-tasks-card">
+        {/* Upcoming & Overdue */}
+        <div className="dashboard-card upcoming-card">
           <div className="card-header">
             <div>
-              <div className="card-tag">RECENT</div>
-              <h3>Recent Tasks</h3>
-              <p>งานล่าสุดที่คุณสร้างหรืออัปเดต</p>
+              <div className="card-tag">DEADLINES</div>
+              <h3>Upcoming</h3>
+              <p>งานที่เลยกำหนดและงานที่ครบกำหนดภายใน 7 วัน</p>
             </div>
-            <Link to="/tasks" className="card-link-action">
-              <span>จัดการทั้งหมด</span>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </Link>
+            {overdueCount > 0 && (
+              <span className="badge-pill danger">เลยกำหนด {overdueCount}</span>
+            )}
           </div>
 
-          <div className="recent-tasks-list">
-            {loadingTasks && tasks.length === 0 ? (
-              <div className="empty-tasks-box">
-                <h4>กำลังโหลดข้อมูล...</h4>
-                <p>ระบบกำลังดึงข้อมูลงานจาก Supabase</p>
-              </div>
-            ) : recentTasks.length === 0 ? (
-              <div className="empty-tasks-box">
-                <div className="empty-tasks-icon">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="36"
-                    height="36"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect width="18" height="18" x="3" y="3" rx="2" />
-                    <path d="M9 12h6" />
-                    <path d="M12 9v6" />
+          <div className="upcoming-list">
+            {upcomingTasks.length === 0 ? (
+              <div className="upcoming-empty">
+                <div className="upcoming-empty-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </div>
-                <h4>ยังไม่มีรายการงานในระบบ</h4>
-                <p>สร้างงานแรกของคุณเพื่อติดตามความคืบหน้าอย่างเป็นระบบ</p>
-                <button
-                  type="button"
-                  className="empty-cta-btn"
-                  onClick={handleOpenAddModal}
-                >
-                  + สร้างงานใหม่
-                </button>
+                <h4>ไม่มีงานเร่งด่วน</h4>
+                <p>ไม่มีงานที่เลยกำหนดหรือใกล้ถึงกำหนดในอีก 7 วัน</p>
               </div>
             ) : (
-              recentTasks.map((task) => {
-                const isCompleted = task.status === "Completed";
+              upcomingTasks.slice(0, 5).map((task) => {
+                const urgency = getUrgency(task.dueDate);
                 return (
-                  <div
-                    key={task.id}
-                    className={`recent-task-row ${isCompleted ? "is-completed" : ""}`}
-                    style={{
-                      borderLeft: `3px solid ${isCompleted ? "#10b981" : (task.color || DEFAULT_TASK_COLOR)}`,
-                    }}
-                  >
-                    <div className="task-row-info">
-                      <div className="task-row-title-line">
-                        <button
-                          type="button"
-                          className={`task-quick-check-btn ${isCompleted ? "checked" : ""}`}
-                          onClick={() => handleToggleTaskStatus(task)}
-                          title={
-                            isCompleted
-                              ? "ทำเครื่องหมายว่ายังไม่เสร็จ"
-                              : "ทำเครื่องหมายว่าเสร็จสิ้น"
-                          }
-                          aria-label={
-                            isCompleted
-                              ? "ทำเครื่องหมายว่ายังไม่เสร็จ"
-                              : "ทำเครื่องหมายว่าเสร็จสิ้น"
-                          }
-                        >
-                          {isCompleted && (
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="11"
-                              height="11"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="3.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                          )}
-                        </button>
-                        <span
-                          className="task-color-dot"
-                          style={{
-                            backgroundColor: task.color || DEFAULT_TASK_COLOR,
-                          }}
-                        />
-                        <span className={`task-row-title ${isCompleted ? "done" : ""}`}>
-                          {task.title}
-                        </span>
-                      </div>
-                      <span className="task-row-due">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <rect width="18" height="18" x="3" y="4" rx="2" />
-                          <path d="M3 10h18" />
-                        </svg>
-                        {task.dueDate || "ไม่ระบุกำหนดส่ง"}
+                  <div key={task.id} className="upcoming-row">
+                    <span
+                      className="upcoming-color"
+                      style={{ backgroundColor: task.color || DEFAULT_TASK_COLOR }}
+                    />
+                    <div
+                      className="upcoming-info"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenEditModal(task)}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpenEditModal(task); } }}
+                      title="คลิกเพื่อแก้ไขงาน"
+                    >
+                      <span className="upcoming-title">{task.title}</span>
+                      <span className="upcoming-date">
+                        {formatDateRange(task.startDate, task.dueDate)}
                       </span>
-
-                      {task.imageUrl && (
-                        <div className="recent-task-image-wrap">
-                          <TaskImage
-                            src={task.imageUrl}
-                            alt={task.title}
-                            className="recent-task-thumbnail"
-                            onClick={(_e, url) => setSelectedPreviewImage(url || task.imageUrl)}
-                            title="คลิกเพื่อดูรูปภาพขนาดเต็ม"
-                          />
-                        </div>
-                      )}
                     </div>
-
-                  <div className="task-row-badges">
+                    <span className={`urgency-chip ${urgency.cls}`}>{urgency.text}</span>
                     <button
                       type="button"
-                      className="task-row-edit-btn"
-                      onClick={() => handleOpenEditModal(task)}
-                      title="แก้ไขงานนี้"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                        <path d="m15 5 4 4" />
-                      </svg>
-                    </button>
-                    {getStatusBadge(task.status)}
+                      className={`task-quick-check-btn`}
+                      onClick={() => handleToggleTaskStatus(task)}
+                      title="ทำเครื่องหมายว่าเสร็จสิ้น"
+                      aria-label="ทำเครื่องหมายว่าเสร็จสิ้น"
+                    />
                   </div>
-                </div>
-              );
-            })
+                );
+              })
+            )}
+            {upcomingTasks.length > 5 && (
+              <Link to="/tasks?view=list" className="upcoming-more">
+                และอีก {upcomingTasks.length - 5} งาน →
+              </Link>
             )}
           </div>
         </div>
@@ -724,29 +651,42 @@ function Dashboard() {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>กำหนดส่ง (Due Date)</label>
+                  <label>วันที่เริ่ม (Start Date)</label>
                   <input
                     type="date"
-                    value={formData.dueDate}
+                    value={formData.startDate}
+                    max={formData.dueDate || undefined}
                     onChange={(e) =>
-                      setFormData({ ...formData, dueDate: e.target.value })
+                      setFormData({ ...formData, startDate: e.target.value })
                     }
                   />
                 </div>
 
                 <div className="form-group">
-                  <label>สถานะ</label>
-                  <select
-                    value={formData.status}
+                  <label>วันที่สิ้นสุด (Due Date)</label>
+                  <input
+                    type="date"
+                    value={formData.dueDate}
+                    min={formData.startDate || undefined}
                     onChange={(e) =>
-                      setFormData({ ...formData, status: e.target.value })
+                      setFormData({ ...formData, dueDate: e.target.value })
                     }
-                  >
-                    <option value="Not Started">Not Started (รอดำเนินการ)</option>
-                    <option value="In Progress">In Progress (กำลังทำ)</option>
-                    <option value="Completed">Completed (เสร็จสิ้น)</option>
-                  </select>
+                  />
                 </div>
+              </div>
+
+              <div className="form-group">
+                <label>สถานะ</label>
+                <select
+                  value={formData.status}
+                  onChange={(e) =>
+                    setFormData({ ...formData, status: e.target.value })
+                  }
+                >
+                  <option value="Not Started">Not Started (รอดำเนินการ)</option>
+                  <option value="In Progress">In Progress (กำลังทำ)</option>
+                  <option value="Completed">Completed (เสร็จสิ้น)</option>
+                </select>
               </div>
 
               <div className="form-group">

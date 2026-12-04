@@ -4,13 +4,9 @@ import { useToast } from "../context/useToast";
 import { TASK_COLORS, DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import TaskImage from "../components/TaskImage";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
+import { formatDisplayDate, useLocalDateString } from "../lib/date";
+import { getCalendarWeekStartPreference } from "../lib/preferences";
 import "./Calendar.css";
-
-const getTodayDateStr = () => {
-  const today = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-};
 
 const monthNames = [
   "มกราคม",
@@ -27,7 +23,7 @@ const monthNames = [
   "ธันวาคม",
 ];
 
-const daysOfWeek = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const sundayFirstDays = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 
 const getTaskDateRange = (task) => {
   if (!task) return { actualStart: "", actualEnd: "" };
@@ -35,12 +31,9 @@ const getTaskDateRange = (task) => {
   let start = task.startDate;
   let end = task.dueDate;
 
-  // If startDate was not provided or was saved identical to dueDate,
-  // but task.createdAt exists, span from createdAt to dueDate.
-  if (created && end && (!start || start === end) && created <= end) {
-    start = created;
-  } else if (!start) {
-    start = created || end || "";
+  // ใช้วันที่เริ่มที่ผู้ใช้กำหนดเสมอ หากไม่มีจึงใช้วันที่สร้างงานแทน
+  if (!start) {
+    start = created && end && created <= end ? created : end || created || "";
   }
 
   if (!end) {
@@ -56,10 +49,14 @@ const getTaskDateRange = (task) => {
 };
 
 function Calendar() {
-  const { tasks, addTask, updateTask, updateTaskStatus, deleteTask, loadingTasks } = useTasks();
+  const { tasks, addTask, updateTask, updateTaskStatus, deleteTask, loadingTasks, tasksError, fetchTasks } = useTasks();
   const { showToast, showConfirm } = useToast();
 
-  const [todayStr] = useState(getTodayDateStr);
+  const todayStr = useLocalDateString();
+  const weekStartsOnMonday = getCalendarWeekStartPreference() === "monday";
+  const calendarDays = weekStartsOnMonday
+    ? [...sundayFirstDays.slice(1), sundayFirstDays[0]]
+    : sundayFirstDays;
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDateStr, setSelectedDateStr] = useState(todayStr);
   const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
@@ -71,6 +68,7 @@ function Calendar() {
   const [addFormData, setAddFormData] = useState({
     title: "",
     description: "",
+    startDate: todayStr,
     dueDate: todayStr,
     status: "Not Started",
     color: DEFAULT_TASK_COLOR,
@@ -86,6 +84,7 @@ function Calendar() {
     setAddFormData({
       title: "",
       description: "",
+      startDate: targetDate,
       dueDate: targetDate,
       status: "Not Started",
       color: DEFAULT_TASK_COLOR,
@@ -173,7 +172,8 @@ function Calendar() {
   const month = currentDate.getMonth();
 
   // Days in month calculation
-  const firstDayIndex = new Date(year, month, 1).getDay();
+  const firstDayIndex =
+    (new Date(year, month, 1).getDay() - (weekStartsOnMonday ? 1 : 0) + 7) % 7;
   const totalDays = new Date(year, month + 1, 0).getDate();
 
   const handlePrevMonth = () => {
@@ -204,13 +204,17 @@ function Calendar() {
     e.preventDefault();
     if (!addFormData.title.trim() || isSubmitting) return;
 
+    const fallbackDate = selectedDateStr || todayStr;
+    const startDate = addFormData.startDate || addFormData.dueDate || fallbackDate;
+    const dueDate = addFormData.dueDate || startDate;
+
+    if (startDate > dueDate) {
+      showToast("วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด", "error");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const createdDate = todayStr;
-      const targetDueDate = addFormData.dueDate || selectedDateStr || todayStr;
-      const startDate = createdDate <= targetDueDate ? createdDate : targetDueDate;
-      const dueDate = targetDueDate >= createdDate ? targetDueDate : createdDate;
-
       const payload = {
         title: addFormData.title.trim(),
         description: addFormData.description.trim(),
@@ -484,10 +488,10 @@ function Calendar() {
           {/* Calendar Grid Card */}
           <div className="calendar-grid-card">
             <div className="weekdays-row">
-              {daysOfWeek.map((d, i) => (
+              {calendarDays.map((d, i) => (
                 <div
                   key={i}
-                  className={`weekday-label ${i === 0 || i === 6 ? "weekend" : ""}`}
+                  className={`weekday-label ${(weekStartsOnMonday ? i === 5 || i === 6 : i === 0 || i === 6) ? "weekend" : ""}`}
                 >
                   {d}
                 </div>
@@ -529,7 +533,7 @@ function Calendar() {
                     <rect width="18" height="18" x="3" y="4" rx="2" />
                     <path d="M3 10h18" />
                   </svg>
-                  {selectedDateStr} ({tasksForSelectedDate.length} รายการ)
+                  {formatDisplayDate(selectedDateStr)} ({tasksForSelectedDate.length} รายการ)
                 </p>
               </div>
               <button
@@ -549,6 +553,14 @@ function Calendar() {
                   <span className="empty-sub">
                     ระบบกำลังดึงข้อมูลจาก Supabase
                   </span>
+                </div>
+              ) : tasksError && tasks.length === 0 ? (
+                <div className="no-tasks-date" role="alert">
+                  <p>โหลดแผนงานไม่สำเร็จ</p>
+                  <span className="empty-sub">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</span>
+                  <button type="button" className="quick-plan-btn" onClick={() => fetchTasks().catch(() => {})}>
+                    ลองโหลดอีกครั้ง
+                  </button>
                 </div>
               ) : tasksForSelectedDate.length === 0 ? (
                 <div className="no-tasks-date">
@@ -723,30 +735,6 @@ function Calendar() {
                             />
                           </div>
                         )}
-
-                        <div className="timeline-card-footer">
-                          <select
-                            className={`date-status-select ${(task.status || "Not Started").toLowerCase().replace(" ", "-")}`}
-                            value={task.status || "Not Started"}
-                            onChange={async (e) => {
-                              const newStatus = e.target.value;
-                              try {
-                                await updateTaskStatus(task.id, newStatus);
-                                if (newStatus === "Completed") {
-                                  showToast(`ทำงาน "${task.title}" เสร็จสิ้นแล้ว!`, "celebrate");
-                                } else {
-                                  showToast(`เปลี่ยนสถานะงานเป็น "${newStatus}"`, "info");
-                                }
-                              } catch (error) {
-                                showToast(error.message || 'เกิดข้อผิดพลาดในการเปลี่ยนสถานะงาน', "error");
-                              }
-                            }}
-                          >
-                            <option value="Not Started">Not Started</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Completed">Completed</option>
-                          </select>
-                        </div>
                       </div>
                     </div>
                   ))}
@@ -857,35 +845,53 @@ function Calendar() {
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>กำหนดส่ง (Due Date)</label>
+                  <label>วันที่เริ่ม (Start Date)</label>
+                  <input
+                    type="date"
+                    value={addFormData.startDate}
+                    max={addFormData.dueDate || undefined}
+                    onChange={(e) =>
+                      setAddFormData({
+                        ...addFormData,
+                        startDate: e.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>วันที่สิ้นสุด (Due Date)</label>
                   <input
                     type="date"
                     value={addFormData.dueDate}
+                    min={addFormData.startDate || undefined}
                     onChange={(e) =>
                       setAddFormData({
                         ...addFormData,
                         dueDate: e.target.value,
                       })
                     }
+                    required
                   />
                 </div>
+              </div>
 
-                <div className="form-group">
-                  <label>สถานะ</label>
-                  <select
-                    value={addFormData.status}
-                    onChange={(e) =>
-                      setAddFormData({
-                        ...addFormData,
-                        status: e.target.value,
-                      })
-                    }
-                  >
-                    <option value="Not Started">Not Started (รอดำเนินการ)</option>
-                    <option value="In Progress">In Progress (กำลังทำ)</option>
-                    <option value="Completed">Completed (เสร็จสิ้น)</option>
-                  </select>
-                </div>
+              <div className="form-group">
+                <label>สถานะ</label>
+                <select
+                  value={addFormData.status}
+                  onChange={(e) =>
+                    setAddFormData({
+                      ...addFormData,
+                      status: e.target.value,
+                    })
+                  }
+                >
+                  <option value="Not Started">Not Started (รอดำเนินการ)</option>
+                  <option value="In Progress">In Progress (กำลังทำ)</option>
+                  <option value="Completed">Completed (เสร็จสิ้น)</option>
+                </select>
               </div>
 
               <div className="form-group">

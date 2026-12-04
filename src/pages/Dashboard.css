@@ -964,6 +964,9 @@
   .dashboard-grid {
     grid-template-columns: 1fr;
   }
+  .dashboard-card.span-2 {
+    grid-column: auto;
+  }
 }
 
 @media (max-width: 640px) {
@@ -972,5 +975,190 @@
   }
   .stats-row {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Dashboard refresh: header, clickable stats, today bar, upcoming card
+   ========================================================================== */
+
+.dash-title {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  margin: 0 0 6px 0;
+  letter-spacing: -0.02em;
+}
+
+.dash-desc {
+  font-size: 14px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.stat-card.is-clickable {
+  cursor: pointer;
+}
+
+.stat-card.is-clickable:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.dashboard-card.span-2 {
+  grid-column: 1 / -1;
+}
+
+/* Today highlight in weekly chart */
+.chart-col.is-today .bar-label {
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.chart-col.is-today .bar-track {
+  background: rgba(56, 189, 248, 0.06);
+  border-radius: 8px 8px 0 0;
+}
+
+.badge-pill.danger {
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* Upcoming card */
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.upcoming-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background-color: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.upcoming-row:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.upcoming-color {
+  width: 4px;
+  align-self: stretch;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.upcoming-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.upcoming-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upcoming-date {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.urgency-chip {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.urgency-chip.overdue {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.urgency-chip.today {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.urgency-chip.soon {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.upcoming-more {
+  align-self: center;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #38bdf8;
+  text-decoration: none;
+}
+
+.upcoming-more:hover {
+  text-decoration: underline;
+}
+
+.upcoming-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 20px;
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.upcoming-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.upcoming-empty h4 {
+  font-size: 15px;
+  color: #ffffff;
+  margin: 0 0 6px 0;
+}
+
+.upcoming-empty p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-card.span-2 {
+    grid-column: auto;
   }
 }

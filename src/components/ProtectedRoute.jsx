@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import "./ProtectedRoute.css";
 
 function ProtectedRoute({ children }) {
+  const location = useLocation();
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,7 +48,7 @@ function ProtectedRoute({ children }) {
 
   // หากไม่มี Session ให้ Redirect ไปหน้า /login
   if (!session) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ redirectTo: `${location.pathname}${location.search}${location.hash}` }} replace />;
   }
 
   // หากมี Session ให้อนุญาตเข้าถึงเนื้อหา (รองรับทั้ง children และ Outlet)

@@ -1,0 +1,10 @@
+.user-avatar-initial {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent-color, #3b82f6), #0f172a 68%);
+  color: #f8fafc;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
