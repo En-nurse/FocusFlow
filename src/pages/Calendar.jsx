@@ -7,6 +7,7 @@ import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
 import { formatDisplayDate, useLocalDateString } from "../lib/date";
 import { getCalendarWeekStartPreference } from "../lib/preferences";
 import "./Calendar.css";
+import "../styles/task-modal.css";
 
 const monthNames = [
   "มกราคม",

@@ -7,6 +7,7 @@ import TasksViewHeader, { TasksSearchBar } from '../components/TasksViewHeader';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '../lib/taskStorage';
 import { formatDisplayDate, useLocalDateString } from '../lib/date';
 import './MyTasks.css';
+import '../styles/task-modal.css';
 
 function MyTasks() {
   const {

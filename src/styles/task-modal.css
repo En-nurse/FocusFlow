@@ -1,0 +1,47 @@
+/* Keep long task forms usable within short viewports. */
+.modal-backdrop {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-backdrop > .modal-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+}
+
+.modal-backdrop > .modal-content > .task-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 768px) {
+  .modal-backdrop {
+    padding: 12px;
+  }
+
+  .modal-backdrop > .modal-content {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+
+  .modal-backdrop > .modal-content > .modal-header {
+    flex-shrink: 0;
+    padding: 16px 18px;
+  }
+
+  .modal-backdrop > .modal-content > .task-form {
+    padding: 18px;
+    gap: 14px;
+  }
+
+  .modal-backdrop .task-form .form-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+}

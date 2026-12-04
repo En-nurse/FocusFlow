@@ -7,6 +7,7 @@ import TasksViewHeader, { TasksSearchBar } from '../components/TasksViewHeader';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '../lib/taskStorage';
 import { formatDisplayDate, useLocalDateString } from '../lib/date';
 import './Kanban.css';
+import '../styles/task-modal.css';
 
 const COLUMNS = [
   { id: 'Not Started', label: 'รอดำเนินการ', key: 'col-not-started' },

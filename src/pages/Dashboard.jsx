@@ -7,6 +7,7 @@ import TaskImage from "../components/TaskImage";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
 import { formatDisplayDate, useLocalDateString } from "../lib/date";
 import "./Dashboard.css";
+import "../styles/task-modal.css";
 
 function Dashboard() {
   const { tasks, user, addTask, updateTask, updateTaskStatus } = useTasks();
