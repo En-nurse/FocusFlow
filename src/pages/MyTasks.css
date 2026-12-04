@@ -606,26 +606,6 @@
   gap: 18px;
 }
 
-.task-extra-options {
-  padding: 11px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.task-extra-options summary {
-  color: #cbd5e1;
-  font-size: 12px;
-  font-weight: 650;
-  cursor: pointer;
-  list-style: none;
-}
-
-.task-extra-options summary::-webkit-details-marker { display: none; }
-.task-extra-options summary::after { content: "+"; float: right; color: #94a3b8; }
-.task-extra-options[open] summary::after { content: "−"; }
-.task-extra-options > .form-row { margin-top: 14px; }
-.task-extra-options > .form-group { margin-top: 14px; }
-
 .form-group {
   display: flex;
   flex-direction: column;
