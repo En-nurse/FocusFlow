@@ -615,7 +615,6 @@ function Settings() {
         <section className="settings-content" aria-labelledby="settings-content-title">
           <div className="settings-content-header">
             <div>
-              <span className="settings-content-kicker">{active && (isEnglish ? active.label : active.thai)}</span>
               <h2 id="settings-content-title">{active && (isEnglish ? active.label : active.thai)}</h2>
             </div>
           </div>
