@@ -114,12 +114,12 @@ function MyTasks() {
     if (!file) return;
 
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      showToast("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG และ WebP เท่านั้น", "error");
+      showToast(tr("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG และ WebP เท่านั้น", "Only JPG, PNG, and WebP images are supported."), "error");
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      showToast("ขนาดไฟล์รูปภาพต้องไม่เกิน 2MB", "error");
+      showToast(tr("ขนาดไฟล์รูปภาพต้องไม่เกิน 2MB", "Image size must not exceed 2 MB."), "error");
       return;
     }
 
@@ -130,7 +130,7 @@ function MyTasks() {
     setImageFile(file);
     const localUrl = URL.createObjectURL(file);
     setFormData((prev) => ({ ...prev, imageUrl: localUrl }));
-    showToast("เลือกรูปภาพเรียบร้อย", "info");
+    showToast(tr("เลือกรูปภาพเรียบร้อย", "Image selected."), "info");
   };
 
   const handleRemoveImage = () => {
@@ -146,7 +146,7 @@ function MyTasks() {
     if (!formData.title.trim() || isSubmitting) return;
 
     if (formData.startDate && formData.dueDate && formData.startDate > formData.dueDate) {
-      showToast("วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด", "error");
+      showToast(tr("วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด", "Start date must be on or before the due date."), "error");
       return;
     }
 
@@ -167,14 +167,14 @@ function MyTasks() {
 
       if (editingTask) {
         await updateTask(editingTask.id, payload);
-        showToast(`บันทึกการแก้ไข "${formData.title}" เรียบร้อย`, "info");
+        showToast(tr(`บันทึกการแก้ไข "${formData.title}" เรียบร้อย`, `Changes to "${formData.title}" saved.`), "info");
       } else {
         await addTask(payload);
-        showToast(`สร้างงานใหม่ "${formData.title}" สำเร็จ`, "success");
+        showToast(tr(`สร้างงานใหม่ "${formData.title}" สำเร็จ`, `Task "${formData.title}" created.`), "success");
       }
       handleCloseModal();
     } catch (error) {
-      showToast(error.message || "เกิดข้อผิดพลาดในการบันทึกงาน", "error");
+      showToast(error.message || tr("เกิดข้อผิดพลาดในการบันทึกงาน", "Could not save the task."), "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -182,17 +182,17 @@ function MyTasks() {
 
   const handleDelete = (id, title) => {
     showConfirm({
-      title: "ยืนยันการลบงาน",
-      message: `คุณแน่ใจหรือไม่ว่าต้องการลบงาน "${title}"? ข้อมูลจะถูกลบออกจากระบบอย่างถาวร`,
-      confirmText: "ยืนยันการลบ",
-      cancelText: "ยกเลิก",
+      title: tr("ยืนยันการลบงาน", "Delete task?"),
+      message: tr(`คุณแน่ใจหรือไม่ว่าต้องการลบงาน "${title}"? ข้อมูลจะถูกลบออกจากระบบอย่างถาวร`, `Are you sure you want to delete "${title}"? This cannot be undone.`),
+      confirmText: tr("ยืนยันการลบ", "Delete task"),
+      cancelText: tr("ยกเลิก", "Cancel"),
       type: "danger",
       onConfirm: async () => {
         try {
           await deleteTask(id);
-          showToast(`ลบงาน "${title}" เรียบร้อยแล้ว`, "info");
+          showToast(tr(`ลบงาน "${title}" เรียบร้อยแล้ว`, `Task "${title}" deleted.`), "info");
         } catch (error) {
-          showToast(error.message || "เกิดข้อผิดพลาดในการลบงาน", "error");
+          showToast(error.message || tr("เกิดข้อผิดพลาดในการลบงาน", "Could not delete the task."), "error");
         }
       },
     });
@@ -205,14 +205,14 @@ function MyTasks() {
       await updateTaskStatus(task.id, nextStatus);
       if (!isCompleted) {
         showToast(
-          `ยินดีด้วย! คุณทำงาน "${task.title}" เสร็จสิ้นแล้ว!`,
+          tr(`ยินดีด้วย! คุณทำงาน "${task.title}" เสร็จสิ้นแล้ว!`, `Congratulations! You completed "${task.title}"!`),
           "celebrate",
         );
       } else {
-        showToast(`สลับสถานะงาน "${task.title}" กลับเป็นกำลังทำ`, "info");
+        showToast(tr(`สลับสถานะงาน "${task.title}" กลับเป็นกำลังทำ`, `"${task.title}" is back in progress.`), "info");
       }
     } catch (error) {
-      showToast(error.message || "เกิดข้อผิดพลาดในการเปลี่ยนสถานะงาน", "error");
+      showToast(error.message || tr("เกิดข้อผิดพลาดในการเปลี่ยนสถานะงาน", "Could not update the task status."), "error");
     }
   };
 
@@ -253,10 +253,10 @@ function MyTasks() {
     if (status === "Completed") return null;
 
     if (dueDate < todayStr) {
-      return <span className="urgency-badge overdue">เลยกำหนด</span>;
+      return <span className="urgency-badge overdue">{tr("เลยกำหนด", "Overdue")}</span>;
     }
     if (dueDate === todayStr) {
-      return <span className="urgency-badge today">วันนี้</span>;
+      return <span className="urgency-badge today">{tr("วันนี้", "Today")}</span>;
     }
     return null;
   };
@@ -271,7 +271,7 @@ function MyTasks() {
           className={`status-tab-btn ${filterStatus === "All" ? "active" : ""}`}
           onClick={() => setFilterStatus("All")}
         >
-          <span>ทั้งหมด</span>
+          <span>{tr("ทั้งหมด", "All")}</span>
           <span className="tab-count">{totalCount}</span>
         </button>
 
@@ -279,7 +279,7 @@ function MyTasks() {
           className={`status-tab-btn ${filterStatus === "Not Started" ? "active" : ""}`}
           onClick={() => setFilterStatus("Not Started")}
         >
-          <span>รอดำเนินการ</span>
+          <span>{tr("รอดำเนินการ", "Not started")}</span>
           <span className="tab-count">{notStartedCount}</span>
         </button>
 
@@ -287,7 +287,7 @@ function MyTasks() {
           className={`status-tab-btn ${filterStatus === "In Progress" ? "active" : ""}`}
           onClick={() => setFilterStatus("In Progress")}
         >
-          <span>กำลังทำ</span>
+          <span>{tr("กำลังทำ", "In progress")}</span>
           <span className="tab-count">{inProgressCount}</span>
         </button>
 
@@ -295,7 +295,7 @@ function MyTasks() {
           className={`status-tab-btn ${filterStatus === "Completed" ? "active" : ""}`}
           onClick={() => setFilterStatus("Completed")}
         >
-          <span>เสร็จสิ้น</span>
+          <span>{tr("เสร็จสิ้น", "Completed")}</span>
           <span className="tab-count">{completedCount}</span>
         </button>
       </div>
@@ -305,8 +305,7 @@ function MyTasks() {
       {/* Task Count Info */}
       <div className="tasks-count-bar">
         <span>
-          แสดง <strong>{filteredTasks.length}</strong> จากทั้งหมด {tasks.length}{" "}
-          รายการ
+          {tr("แสดง", "Showing")} <strong>{filteredTasks.length}</strong> {tr("จากทั้งหมด", "of")} {tasks.length} {tr("รายการ", "tasks")}
         </span>
       </div>
 
@@ -349,7 +348,7 @@ function MyTasks() {
                     style={{
                       backgroundColor: task.color || DEFAULT_TASK_COLOR,
                     }}
-                    title="สีของงาน"
+                    title={tr("สีของงาน", "Task color")}
                   />
                   <span className="due-date-tag">
                     <svg
@@ -366,7 +365,7 @@ function MyTasks() {
                       <rect width="18" height="18" x="3" y="4" rx="2" />
                       <path d="M3 10h18" />
                     </svg>
-                    {formatDisplayDate(task.dueDate) || "ไม่ระบุ"}
+                    {formatDisplayDate(task.dueDate) || tr("ไม่ระบุ", "No due date")}
                   </span>
                   {getDueBadge(task.dueDate, task.status)}
                 </div>
@@ -376,7 +375,7 @@ function MyTasks() {
                     type="button"
                     className="action-btn edit-btn"
                     onClick={() => handleOpenEditModal(task)}
-                    title="แก้ไขงาน"
+                    title={tr("แก้ไขงาน", "Edit task")}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -392,13 +391,13 @@ function MyTasks() {
                       <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                       <path d="m15 5 4 4" />
                     </svg>
-                    <span>แก้ไข</span>
+                    <span>{tr("แก้ไข", "Edit")}</span>
                   </button>
                   <button
                     type="button"
                     className="action-btn delete-btn"
                     onClick={() => handleDelete(task.id, task.title)}
-                    title="ลบงาน"
+                    title={tr("ลบงาน", "Delete task")}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -417,7 +416,7 @@ function MyTasks() {
                       <line x1="10" x2="10" y1="11" y2="17" />
                       <line x1="14" x2="14" y1="11" y2="17" />
                     </svg>
-                    <span>ลบ</span>
+                    <span>{tr("ลบ", "Delete")}</span>
                   </button>
                 </div>
               </div>
@@ -429,13 +428,13 @@ function MyTasks() {
                   onClick={() => handleToggleStatus(task)}
                   title={
                     (task.status || "Not Started") === "Completed"
-                      ? "ทำเครื่องหมายว่ายังไม่เสร็จ"
-                      : "คลิกเพื่อจบงานทันที"
+                      ? tr("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete")
+                      : tr("คลิกเพื่อจบงานทันที", "Mark task as complete")
                   }
                   aria-label={
                     (task.status || "Not Started") === "Completed"
-                      ? "ทำเครื่องหมายว่ายังไม่เสร็จ"
-                      : "คลิกเพื่อจบงานทันที"
+                      ? tr("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete")
+                      : tr("คลิกเพื่อจบงานทันที", "Mark task as complete")
                   }
                 >
                   {(task.status || "Not Started") === "Completed" && (
@@ -493,7 +492,7 @@ function MyTasks() {
                     onClick={(_e, url) =>
                       setSelectedPreviewImage(url || task.imageUrl)
                     }
-                    title="คลิกเพื่อดูรูปภาพขนาดเต็ม"
+                    title={tr("คลิกเพื่อดูรูปภาพขนาดเต็ม", "Click to view full-size image")}
                   />
                 </div>
               )}
@@ -691,7 +690,7 @@ function MyTasks() {
               type="button"
               className="lightbox-close-btn"
               onClick={() => setSelectedPreviewImage(null)}
-              title="ปิด"
+              title={tr("ปิด", "Close")}
             >
               ✕
             </button>

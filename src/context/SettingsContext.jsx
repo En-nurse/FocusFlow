@@ -82,16 +82,20 @@ export function SettingsProvider({ children }) {
   }, [settings.theme, settings.accentColor, settings.language]);
 
   const updateSettings = useCallback(async (patch, { sync = true } = {}) => {
+    const effectivePatch = { ...patch };
+    if (Object.prototype.hasOwnProperty.call(patch, "language") && !Object.prototype.hasOwnProperty.call(patch, "dateFormat")) {
+      effectivePatch.dateFormat = patch.language === "th" ? "th" : "mdy";
+    }
     const next = normalizeSettings({
       ...settingsRef.current,
-      ...patch,
+      ...effectivePatch,
       _updatedAt: new Date().toISOString(),
       ...(userIdRef.current ? { _userId: userIdRef.current } : {}),
     });
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
-      if (patch.tasksView) localStorage.setItem("app_tasks_view", next.tasksView);
-      if (patch.weekStart) localStorage.setItem("app_calendar_week_start", next.weekStart);
+      if (effectivePatch.tasksView) localStorage.setItem("app_tasks_view", next.tasksView);
+      if (effectivePatch.weekStart) localStorage.setItem("app_calendar_week_start", next.weekStart);
     } catch (error) {
       throw new Error(`บันทึกการตั้งค่าในอุปกรณ์ไม่สำเร็จ: ${error.message}`);
     }
