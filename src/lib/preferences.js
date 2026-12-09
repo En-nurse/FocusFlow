@@ -5,8 +5,8 @@ export const SETTINGS_STORAGE_KEY = "focusflow_settings";
 export const DEFAULT_SETTINGS = {
   theme: "dark",
   accentColor: "#3b82f6",
-  language: "th",
-  dateFormat: "th",
+  language: "en",
+  dateFormat: "mdy",
   timeFormat: "24h",
   weekStart: "sunday",
   defaultLanding: "dashboard",
@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 const validOptions = {
-  theme: ["light", "dark", "system"],
+  theme: ["light", "dark"],
   accentColor: ["#3b82f6", "#8b5cf6", "#10b981", "#f43f5e"],
   language: ["th", "en"],
   dateFormat: ["th", "dmy", "mdy"],

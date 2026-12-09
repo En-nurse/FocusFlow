@@ -13,14 +13,40 @@ export function SettingsProvider({ children }) {
   const [settingsReady, setSettingsReady] = useState(false);
   const settingsRef = useRef(settings);
   const activeRef = useRef(true);
+  const userIdRef = useRef(null);
 
   useEffect(() => {
     activeRef.current = true;
     const loadForUser = async (authUser) => {
       if (!activeRef.current) return;
+      const userId = authUser?.id || null;
+      userIdRef.current = userId;
       const local = readSettingsPreference();
       const remote = authUser?.user_metadata?.focusflow_settings;
-      const merged = normalizeSettings({ ...local, ...(remote || {}) });
+      let hasLocal = false;
+      let localBelongsToAnotherUser = false;
+      try {
+        const stored = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        hasLocal = Boolean(stored);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (parsed._userId && userId && parsed._userId !== userId) {
+            hasLocal = false;
+            localBelongsToAnotherUser = true;
+          }
+        }
+      } catch {
+        hasLocal = false;
+      }
+      const localUpdated = Date.parse(local._updatedAt || "") || 0;
+      const remoteUpdated = Date.parse(remote?._updatedAt || "") || 0;
+      // Keep a recent on-device choice when auth metadata is stale, while still
+      // allowing a newer preference from another device to take precedence.
+      const localForUser = localBelongsToAnotherUser ? DEFAULT_SETTINGS : local;
+      const preferred = hasLocal && (!remote || localUpdated >= remoteUpdated)
+        ? localForUser
+        : (remote || localForUser);
+      const merged = normalizeSettings({ ...localForUser, ...(preferred || {}), _userId: userId });
       settingsRef.current = merged;
       setSettings(merged);
       try {
@@ -39,31 +65,29 @@ export function SettingsProvider({ children }) {
         setSettingsReady(false);
         loadForUser(session.user);
       }
-      if (event === "SIGNED_OUT") setSettingsReady(true);
+      if (event === "SIGNED_OUT") {
+        userIdRef.current = null;
+        setSettingsReady(true);
+      }
     });
 
     return () => { activeRef.current = false; subscription?.unsubscribe(); };
   }, []);
 
   useEffect(() => {
-    const applyTheme = () => {
-      const selected = settings.theme;
-      const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-      const activeTheme = selected === "system" ? (systemDark ? "dark" : "light") : selected;
-      document.documentElement.dataset.theme = activeTheme;
-      document.documentElement.dataset.themePreference = selected;
-      document.documentElement.style.setProperty("--accent-color", settings.accentColor);
-    };
-
-    applyTheme();
-    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-    if (settings.theme !== "system" || !media) return undefined;
-    media.addEventListener?.("change", applyTheme);
-    return () => media.removeEventListener?.("change", applyTheme);
-  }, [settings.theme, settings.accentColor]);
+    document.documentElement.lang = settings.language === "th" ? "th" : "en";
+    document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.dataset.themePreference = settings.theme;
+    document.documentElement.style.setProperty("--accent-color", settings.accentColor);
+  }, [settings.theme, settings.accentColor, settings.language]);
 
   const updateSettings = useCallback(async (patch, { sync = true } = {}) => {
-    const next = normalizeSettings({ ...settingsRef.current, ...patch });
+    const next = normalizeSettings({
+      ...settingsRef.current,
+      ...patch,
+      _updatedAt: new Date().toISOString(),
+      ...(userIdRef.current ? { _userId: userIdRef.current } : {}),
+    });
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
       if (patch.tasksView) localStorage.setItem("app_tasks_view", next.tasksView);
@@ -78,10 +102,15 @@ export function SettingsProvider({ children }) {
     try {
       const { data, error: authError } = await supabase.auth.getUser();
       if (authError || !data.user) return { synced: false };
+      userIdRef.current = data.user.id;
+      const syncedSettings = { ...next, _userId: data.user.id };
+      settingsRef.current = syncedSettings;
+      setSettings(syncedSettings);
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(syncedSettings));
       const { error } = await supabase.auth.updateUser({
         data: {
           ...data.user.user_metadata,
-          focusflow_settings: next,
+          focusflow_settings: syncedSettings,
         },
       });
       return { synced: !error };

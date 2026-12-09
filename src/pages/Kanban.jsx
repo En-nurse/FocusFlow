@@ -6,6 +6,7 @@ import TaskImage from '../components/TaskImage';
 import TasksViewHeader, { TasksSearchBar } from '../components/TasksViewHeader';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '../lib/taskStorage';
 import { formatDisplayDate, useLocalDateString } from '../lib/date';
+import { useSettings } from '../context/useSettings';
 import './Kanban.css';
 import '../styles/task-modal.css';
 
@@ -16,11 +17,13 @@ const COLUMNS = [
 ];
 
 function Kanban() {
+  const { settings } = useSettings();
+  const isEnglish = settings.language === "en";
+  const tr = (thai, english) => (isEnglish ? english : thai);
   const { tasks, addTask, updateTask, deleteTask, updateTaskStatus, loadingTasks, tasksError, fetchTasks } = useTasks();
   const { showToast, showConfirm } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState('All');
 
   // Drag and drop states
   const [draggedTaskId, setDraggedTaskId] = useState(null);
@@ -251,20 +254,16 @@ function Kanban() {
     }
   };
 
-  // Filter tasks based on Search Term and Priority
+  // Filter tasks by their title and description.
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
       const matchSearch =
         task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (task.description && task.description.toLowerCase().includes(searchTerm.toLowerCase()));
 
-      const matchPriority =
-        priorityFilter === 'All' ||
-        (task.priority || 'Normal').toLowerCase() === priorityFilter.toLowerCase();
-
-      return matchSearch && matchPriority;
+      return matchSearch;
     });
-  }, [tasks, searchTerm, priorityFilter]);
+  }, [tasks, searchTerm]);
 
   // Group tasks by status
   const tasksByStatus = useMemo(() => {
@@ -275,7 +274,13 @@ function Kanban() {
     };
 
     filteredTasks.forEach((task) => {
-      const status = task.status || 'Not Started';
+      const status = task.status === 'Completed'
+        ? 'Completed'
+        : task.startDate && task.startDate > todayStr
+          ? 'Not Started'
+          : task.startDate && task.startDate === todayStr
+            ? 'In Progress'
+          : task.status || 'Not Started';
       if (groups[status]) {
         groups[status].push(task);
       } else {
@@ -284,38 +289,34 @@ function Kanban() {
     });
 
     return groups;
-  }, [filteredTasks]);
+  }, [filteredTasks, todayStr]);
 
-  const getDueBadge = (dueDate, status) => {
-    if (!dueDate) return null;
-    if (status === 'Completed') return null;
+  const getTaskDateLabels = (dueDate, status) => {
+    const dueStatus = status !== 'Completed' && dueDate
+      ? dueDate < todayStr ? 'overdue' : dueDate === todayStr ? 'today' : ''
+      : '';
 
-    if (dueDate < todayStr) {
-      return <span className="kanban-due-tag overdue">เลยกำหนด ({formatDisplayDate(dueDate)})</span>;
-    }
-    if (dueDate === todayStr) {
-      return <span className="kanban-due-tag today">ครบกำหนดวันนี้</span>;
-    }
-    return <span className="kanban-due-tag">{formatDisplayDate(dueDate)}</span>;
+    return (
+      <>
+        <span className="due-date-tag">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect width="18" height="18" x="3" y="4" rx="2" />
+            <path d="M3 10h18" />
+          </svg>
+          {formatDisplayDate(dueDate) || tr("ไม่ระบุ", "Unspecified")}
+        </span>
+        {dueStatus === 'overdue' && <span className="urgency-badge overdue">{tr("เลยกำหนด", "Overdue")}</span>}
+        {dueStatus === 'today' && <span className="urgency-badge today">{tr("วันนี้", "Today")}</span>}
+      </>
+    );
   };
 
   return (
     <div className="kanban-page">
       <TasksViewHeader view="board" onAdd={() => handleOpenAddModal('Not Started')} />
 
-      {/* Toolbar: Search and Filter */}
-      <TasksSearchBar value={searchTerm} onChange={setSearchTerm}>
-        <select
-          className="tv-filter-select"
-          value={priorityFilter}
-          onChange={(e) => setPriorityFilter(e.target.value)}
-        >
-          <option value="All">ทุกความสำคัญ (All Priorities)</option>
-          <option value="High">สำคัญสูง (High)</option>
-          <option value="Normal">ปกติ (Normal)</option>
-          <option value="Low">สำคัญต่ำ (Low)</option>
-        </select>
-      </TasksSearchBar>
+      {/* Board search */}
+      <TasksSearchBar value={searchTerm} onChange={setSearchTerm} />
 
       {/* Kanban Board Grid */}
       {loadingTasks && tasks.length === 0 ? (
@@ -334,6 +335,7 @@ function Kanban() {
         <div className="kanban-board-grid">
           {COLUMNS.map((col) => {
             const columnTasks = tasksByStatus[col.id] || [];
+            const columnLabel = isEnglish ? ({ 'Not Started': 'Not Started', 'In Progress': 'In Progress', Completed: 'Completed' })[col.id] : col.label;
             const isDragOver = dragOverColumn === col.id;
 
             return (
@@ -349,7 +351,7 @@ function Kanban() {
                 <div className="column-header">
                   <div className="column-title-wrap">
                     <span className="column-dot" />
-                    <h3 className="column-title">{col.label}</h3>
+                    <h3 className="column-title">{columnLabel}</h3>
                     <span className="column-badge">{columnTasks.length}</span>
                   </div>
 
@@ -357,8 +359,8 @@ function Kanban() {
                     type="button"
                     className="column-quick-add-btn"
                     onClick={() => handleOpenAddModal(col.id)}
-                    title={`เพิ่มงานใน ${col.label}`}
-                    aria-label={`เพิ่มงานใน ${col.label}`}
+                    title={tr(`เพิ่มงานใน ${columnLabel}`, `Add a task to ${columnLabel}`)}
+                    aria-label={tr(`เพิ่มงานใน ${columnLabel}`, `Add a task to ${columnLabel}`)}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M5 12h14" />
@@ -370,7 +372,7 @@ function Kanban() {
                 {/* Column Tasks Scroll List */}
                 <div className="column-tasks-scroll">
                   <div className="column-drop-zone-hint">
-                    + วางที่นี่เพื่อย้ายไปยัง {col.label}
+                    {tr(`+ วางที่นี่เพื่อย้ายไปยัง ${columnLabel}`, `+ Drop here to move to ${columnLabel}`)}
                   </div>
 
                   {columnTasks.length === 0 ? (
@@ -379,20 +381,12 @@ function Kanban() {
                         <rect width="18" height="18" x="3" y="3" rx="2" />
                         <path d="M9 12h6" />
                       </svg>
-                      <p>ไม่มีงานในสถานะนี้</p>
-                      <button
-                        type="button"
-                        className="column-empty-add-btn"
-                        onClick={() => handleOpenAddModal(col.id)}
-                      >
-                        + เพิ่มงาน
-                      </button>
+                      <p>{tr("ไม่มีงานในสถานะนี้", "No tasks in this status")}</p>
                     </div>
                   ) : (
                     columnTasks.map((task) => {
                       const isCompleted = (task.status || 'Not Started') === 'Completed';
                       const isBeingDragged = draggedTaskId === task.id;
-                      const priorityClass = (task.priority || 'Normal').toLowerCase();
 
                       return (
                         <div
@@ -411,11 +405,11 @@ function Kanban() {
                               <span
                                 className="kanban-color-dot"
                                 style={{ backgroundColor: task.color || DEFAULT_TASK_COLOR }}
-                                title="สีงาน"
+                                title={tr("สีงาน", "Task color")}
                               />
-                              <span className={`kanban-priority-badge ${priorityClass}`}>
-                                {task.priority || 'Normal'}
-                              </span>
+                              <div className="kanban-due-wrap">
+                                {getTaskDateLabels(task.dueDate, task.status)}
+                              </div>
                             </div>
 
                             <div className="kanban-card-actions">
@@ -484,12 +478,6 @@ function Kanban() {
                             </div>
                           )}
 
-                          {/* Footer */}
-                          <div className="kanban-card-footer">
-                            <div className="kanban-due-wrap">
-                              {getDueBadge(task.dueDate, task.status)}
-                            </div>
-                          </div>
                         </div>
                       );
                     })
@@ -506,16 +494,16 @@ function Kanban() {
         <div className="modal-backdrop" onClick={handleCloseModal}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>{editingTask ? 'แก้ไขงาน' : 'เพิ่มงานใหม่'}</h2>
-              <button className="modal-close-btn" onClick={handleCloseModal} title="ปิด">✕</button>
+              <h2>{editingTask ? tr("แก้ไขงาน", "Edit task") : tr("เพิ่มงานใหม่", "Add new task")}</h2>
+              <button className="modal-close-btn" onClick={handleCloseModal} title={tr("ปิด", "Close")}>✕</button>
             </div>
 
             <form onSubmit={handleSubmit} className="task-form">
               <div className="form-group">
-                <label>ชื่องาน <span className="req">*</span></label>
+                <label>{tr("ชื่องาน", "Task title")} <span className="req">*</span></label>
                 <input
                   type="text"
-                  placeholder="เช่น ตรวจเช็คข้อมูลประจำวัน"
+                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily data")}
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   required
@@ -524,31 +512,31 @@ function Kanban() {
               </div>
 
               <div className="form-group">
-                <label>รายละเอียด</label>
+                <label>{tr("รายละเอียด", "Description")}</label>
                 <textarea
                   rows="3"
-                  placeholder="รายละเอียดเพิ่มเติมของงานนี้..."
+                  placeholder={tr("รายละเอียดเพิ่มเติมของงานนี้...", "Add details about this task...")}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 />
               </div>
 
               <div className="form-group">
-                <label>แนบรูปภาพประกอบ</label>
+                <label>{tr("แนบรูปภาพประกอบ", "Attach an image")}</label>
                 {formData.imageUrl ? (
                   <div className="task-image-preview-box">
                     <TaskImage
                       src={formData.imageUrl}
-                      alt="Preview"
+                      alt={tr("ตัวอย่างรูปภาพ", "Image preview")}
                       className="preview-image"
                     />
                     <button
                       type="button"
                       className="remove-image-btn"
                       onClick={handleRemoveImage}
-                      title="ลบรูปภาพ"
+                      title={tr("ลบรูปภาพ", "Remove image")}
                     >
-                      ✕ ลบรูปภาพ
+                      ✕ {tr("ลบรูปภาพ", "Remove image")}
                     </button>
                   </div>
                 ) : (
@@ -574,14 +562,14 @@ function Kanban() {
                       <circle cx="9" cy="9" r="2" />
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                     </svg>
-                    <span>คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)</span>
+                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, or WebP, up to 2 MB)")}</span>
                   </label>
                 )}
               </div>
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>วันที่เริ่ม (Start Date)</label>
+                  <label>{tr("วันที่เริ่ม", "Start Date")}</label>
                   <input
                     type="date"
                     value={formData.startDate}
@@ -589,9 +577,8 @@ function Kanban() {
                     onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                   />
                 </div>
-
                 <div className="form-group">
-                  <label>วันที่สิ้นสุด (Due Date)</label>
+                  <label>{tr("วันที่สิ้นสุด", "Due Date")}</label>
                   <input
                     type="date"
                     value={formData.dueDate}
@@ -602,31 +589,19 @@ function Kanban() {
               </div>
 
               <div className="form-group">
-                <label>ความสำคัญ (Priority)</label>
-                <select
-                  value={formData.priority}
-                  onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                >
-                  <option value="High">High (สำคัญสูง)</option>
-                  <option value="Normal">Normal (ปกติ)</option>
-                  <option value="Low">Low (สำคัญต่ำ)</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>สถานะ</label>
+                <label>{tr("สถานะ", "Status")}</label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                 >
-                  <option value="Not Started">Not Started (รอดำเนินการ)</option>
-                  <option value="In Progress">In Progress (กำลังทำ)</option>
-                  <option value="Completed">Completed (เสร็จสิ้น)</option>
+                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
+                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
+                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
                 </select>
               </div>
 
               <div className="form-group">
-                <label>เลือกสีงาน</label>
+                <label>{tr("เลือกสีงาน", "Choose a task color")}</label>
                 <div className="color-swatches">
                   {TASK_COLORS.map((c) => (
                     <button
@@ -644,10 +619,10 @@ function Kanban() {
 
               <div className="modal-actions">
                 <button type="button" className="btn-cancel" onClick={handleCloseModal}>
-                  ยกเลิก
+                  {tr("ยกเลิก", "Cancel")}
                 </button>
                 <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'กำลังบันทึก...' : (editingTask ? 'บันทึกการแก้ไข' : 'สร้างงานใหม่')}
+                  {isSubmitting ? tr("กำลังบันทึก...", "Saving...") : (editingTask ? tr("บันทึกการแก้ไข", "Save changes") : tr("สร้างงานใหม่", "Create task"))}
                 </button>
               </div>
             </form>

@@ -4,9 +4,10 @@
 
 .calendar-page {
   padding: 32px 36px;
-  max-width: 1440px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 .calendar-header {
@@ -40,23 +41,24 @@
   margin: 6px 0 0 0;
 }
 
-.calendar-top-actions {
+/* Month Navigation */
+.calendar-grid-toolbar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
-/* Month Navigation */
 .calendar-nav-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
-  background: linear-gradient(145deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.8));
+  gap: 8px;
+  min-height: 42px;
+  background: rgba(148, 163, 184, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 6px 14px;
-  backdrop-filter: blur(10px);
+  border-radius: 11px;
+  padding: 4px 8px;
 }
 
 .nav-btn {
@@ -65,7 +67,7 @@
   color: #94a3b8;
   font-size: 13px;
   cursor: pointer;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: 6px;
   transition: all 0.2s;
 }
@@ -79,7 +81,9 @@
   font-size: 14.5px;
   font-weight: 700;
   color: #ffffff;
-  padding: 0 8px;
+  min-width: 112px;
+  text-align: center;
+  padding: 0 4px;
   letter-spacing: -0.01em;
 }
 
@@ -87,7 +91,7 @@
   background-color: rgba(59, 130, 246, 0.15);
   color: #60a5fa;
   border: 1px solid rgba(59, 130, 246, 0.3);
-  padding: 6px 14px;
+  padding: 8px 14px;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
@@ -115,6 +119,7 @@
   border-radius: 20px;
   padding: 24px;
   backdrop-filter: blur(12px);
+  min-width: 0;
 }
 
 .weekdays-row {
@@ -974,12 +979,41 @@
     font-size: 10px;
     padding: 1.5px 4px;
   }
-  .calendar-top-actions {
-    width: 100%;
-    justify-content: space-between;
+  .calendar-grid-card,
+  .calendar-detail-card {
+    padding: 16px;
+  }
+  .calendar-grid-toolbar {
+    margin-bottom: 14px;
+  }
+  .current-month-display {
+    min-width: 92px;
+    font-size: 13px;
+  }
+  .calendar-nav-controls {
+    gap: 3px;
+    padding: 3px 5px;
+  }
+  .today-btn {
+    padding: 7px 10px;
   }
   .form-row {
     flex-direction: column;
     gap: 12px;
   }
 }
+
+/* Keep completed calendar items readable on hover in the light theme. */
+[data-theme="light"] .timeline-item-card:hover,
+[data-theme="light"] .timeline-item-card.is-completed {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .timeline-item-card .date-task-title.done {
+  color: #475569;
+}
+
+@media (min-width: 641px) and (max-width: 900px) { .calendar-page { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 640px) { .calendar-page { padding-left: 16px; padding-right: 16px; } }
+

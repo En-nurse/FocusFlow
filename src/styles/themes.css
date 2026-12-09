@@ -203,6 +203,20 @@ html body .calendar-primary-btn {
   border-color: #e2e8f0;
 }
 
+[data-theme="light"] .account-menu-popover {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: #dbe3ee;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18);
+}
+[data-theme="light"] .account-menu-identity strong { color: #0f172a; }
+[data-theme="light"] .account-menu-identity span { color: #64748b; }
+[data-theme="light"] .account-menu-divider { background: #e2e8f0; }
+[data-theme="light"] .account-menu-popover > button { color: #334155; }
+[data-theme="light"] .account-menu-popover > button > span:first-child { color: #64748b; }
+[data-theme="light"] .account-menu-popover > button:hover { background: #f1f5f9; color: #0f172a; }
+[data-theme="light"] .account-menu-popover > .account-menu-signout,
+[data-theme="light"] .account-menu-popover > .account-menu-signout > span:first-child { color: #dc2626; }
+
 [data-theme="light"] .user-profile-preview,
 [data-theme="light"] .settings-card,
 [data-theme="light"] .profile-card,
@@ -331,6 +345,7 @@ html body .calendar-primary-btn {
 [data-theme="light"] .status-tab-btn.active { color: #1e3a8a; background: #dbeafe; border-color: #bfdbfe; box-shadow: none; }
 [data-theme="light"] .tab-count { background: #e2e8f0; color: #475569; }
 [data-theme="light"] .status-tab-btn.active .tab-count { background: var(--accent-color); color: #fff; }
+[data-theme="light"] .kanban-badges-row .due-date-tag { color: #475569; background: #f1f5f9; border-color: #e2e8f0; }
 [data-theme="light"] .tv-switch-group { background: #e2e8f0; border-color: #dbe3ed; }
 [data-theme="light"] .tv-switch-btn { color: #475569; font-family: inherit; }
 [data-theme="light"] .tv-switch-btn:hover { color: #1e293b; background: rgba(255,255,255,.72); }
@@ -364,6 +379,405 @@ html body .calendar-primary-btn {
 [data-theme="light"] .kanban-search-box input:focus { background: #fff; }
 [data-theme="light"] .filter-select:hover,
 [data-theme="light"] .filter-select:focus { color: #0f172a; border-color: #94a3b8; }
+
+/* Finish the light palette for components that still declare dark-only colors. */
+html[data-theme="light"] body {
+  color: #172033;
+  color-scheme: light;
+}
+
+html[data-theme="light"] .app-main-viewport h1,
+html[data-theme="light"] .app-main-viewport h2,
+html[data-theme="light"] .app-main-viewport h3,
+html[data-theme="light"] .app-main-viewport h4 {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .app-main-viewport :is(input, textarea, select) {
+  color-scheme: light;
+}
+
+/* Dashboard */
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .dashboard-card,
+html[data-theme="light"] .profile-card {
+  background: #fff;
+  border-color: #dbe3ed;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .045);
+}
+
+html[data-theme="light"] .stat-number,
+html[data-theme="light"] .stat-label,
+html[data-theme="light"] .card-header p,
+html[data-theme="light"] .legend-text,
+html[data-theme="light"] .task-row-title,
+html[data-theme="light"] .summary-name,
+html[data-theme="light"] .stat-value,
+html[data-theme="light"] .stat-label,
+html[data-theme="light"] .security-text strong,
+html[data-theme="light"] .card-title-bar h3 {
+  color: #172033;
+}
+
+html[data-theme="light"] .stat-progress-bar,
+html[data-theme="light"] .bar-track {
+  background: #e8edf4;
+}
+
+html[data-theme="light"] .recent-task-row,
+html[data-theme="light"] .empty-tasks-box,
+html[data-theme="light"] .upcoming-empty {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+/* My Tasks and Kanban */
+html[data-theme="light"] .task-card,
+html[data-theme="light"] .kanban-card {
+  background: #fff;
+  border-color: #dbe3ed;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .06);
+}
+
+html[data-theme="light"] .task-card-title,
+html[data-theme="light"] .kanban-card-title,
+html[data-theme="light"] .column-title,
+html[data-theme="light"] .column-header h3 {
+  color: #172033;
+}
+
+html[data-theme="light"] .task-card-desc,
+html[data-theme="light"] .kanban-card-desc,
+html[data-theme="light"] .task-checklist-progress {
+  color: #64748b;
+}
+
+html[data-theme="light"] .task-category-chip,
+html[data-theme="light"] .task-tag-chip {
+  color: #4338ca;
+  background: #eef2ff;
+}
+
+html[data-theme="light"] .task-checklist-item { color: #334155; }
+html[data-theme="light"] .checklist-editor-row button,
+html[data-theme="light"] .add-checklist-item { color: #3730a3; background: #eef2ff; }
+
+/* Calendar */
+html[data-theme="light"] .calendar-detail-card,
+html[data-theme="light"] .calendar-grid-card {
+  background: #fff;
+  border-color: #dbe3ed;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .045);
+}
+
+html[data-theme="light"] .calendar-cell {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+html[data-theme="light"] .calendar-cell.selected {
+  background: #eff6ff;
+  border-color: #60a5fa;
+}
+
+html[data-theme="light"] .cell-task-pill {
+  color: #334155;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+html[data-theme="light"] .cell-task-pill:hover { background: #e2e8f0; }
+html[data-theme="light"] .calendar-legend { border-color: #e2e8f0; }
+
+/* Profile, forms, and shared overlays */
+html[data-theme="light"] .summary-avatar-img,
+html[data-theme="light"] .summary-avatar-fallback { border-color: #fff; }
+
+html[data-theme="light"] .profile-form .form-group textarea,
+html[data-theme="light"] .profile-form .form-group input.input-readonly {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .security-row,
+html[data-theme="light"] .stat-box { background: #f8fafc; border-color: #e2e8f0; }
+
+html[data-theme="light"] .toast-card,
+html[data-theme="light"] .confirm-modal-box {
+  color: #172033;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, .16);
+}
+
+html[data-theme="light"] :is(button, a, input, textarea, select):focus-visible {
+  outline-color: color-mix(in srgb, var(--accent-color), white 12%);
+}
+
+/* Search fields and task completion controls need a clear light-mode state. */
+html[data-theme="light"] .search-input-wrapper input,
+html[data-theme="light"] .kanban-search-box input,
+html[data-theme="light"] .tv-search input {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, .04);
+}
+
+html[data-theme="light"] .search-input-wrapper input::placeholder,
+html[data-theme="light"] .kanban-search-box input::placeholder,
+html[data-theme="light"] .tv-search input::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+html[data-theme="light"] .search-input-wrapper input:focus,
+html[data-theme="light"] .kanban-search-box input:focus,
+html[data-theme="light"] .tv-search input:focus {
+  background: #fff;
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color), transparent 82%);
+}
+
+html[data-theme="light"] .task-quick-check-btn,
+html[data-theme="light"] .kanban-check-btn {
+  background: #fff;
+  border-color: #64748b;
+  color: #fff;
+  box-shadow: none;
+}
+
+html[data-theme="light"] .task-quick-check-btn:hover,
+html[data-theme="light"] .kanban-check-btn:hover {
+  border-color: #059669;
+  background: #ecfdf5;
+}
+
+html[data-theme="light"] .task-quick-check-btn.checked,
+html[data-theme="light"] .kanban-check-btn.checked {
+  background: #059669;
+  border-color: #059669;
+  color: #fff;
+}
+
+/* Keep hovered navigation readable against the light hover surface. */
+html[data-theme="light"] body .app-sidebar .sidebar-link:not(.active):hover,
+html[data-theme="light"] body .app-sidebar .sidebar-link:not(.active):focus-visible {
+  color: #1e3a8a;
+  background: #eaf2ff;
+  border-color: #bfdbfe;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, .08);
+}
+
+html[data-theme="light"] body .app-sidebar .sidebar-link:not(.active):hover .link-icon,
+html[data-theme="light"] body .app-sidebar .sidebar-link:not(.active):hover .link-label {
+  color: #1e3a8a;
+}
+
+html[data-theme="light"] body .app-sidebar .sidebar-nav .sidebar-link:not(.active):is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--accent-color), #0f172a 42%);
+  background: color-mix(in srgb, var(--accent-color), white 91%);
+  border-color: color-mix(in srgb, var(--accent-color), white 66%);
+}
+
+html[data-theme="light"] body .app-sidebar .sidebar-nav .sidebar-link.active {
+  color: #fff;
+  background: var(--accent-color);
+  border-color: color-mix(in srgb, var(--accent-color), #0f172a 12%);
+}
+
+html[data-theme="light"] body .app-sidebar .sidebar-nav .sidebar-link.active:is(:hover, :focus-visible) {
+  color: #fff;
+  background: color-mix(in srgb, var(--accent-color), #0f172a 14%);
+  border-color: color-mix(in srgb, var(--accent-color), #0f172a 28%);
+}
+
+html[data-theme="light"] body .app-sidebar .sidebar-nav .sidebar-link:is(:hover, :focus-visible) :is(.link-icon, .link-label) {
+  color: inherit;
+}
+
+html[data-theme="light"] body .app-sidebar .sidebar-nav .sidebar-link:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* Primary actions and selected accents follow the user's chosen platform color. */
+html body :is(
+  .add-task-btn,
+  .primary-action-btn,
+  .tasks-primary-btn,
+  .calendar-primary-btn,
+  .quick-plan-btn,
+  .save-profile-btn,
+  .settings-primary-btn,
+  .workspace-primary-button,
+  .btn-submit,
+  .empty-cta-btn,
+  .column-empty-add-btn,
+  .column-quick-add-btn,
+  .login-btn,
+  .register-btn,
+  .login-box button[type="submit"],
+  .register-box button[type="submit"],
+  .auth-primary-link
+) {
+  background: var(--accent-color);
+  border-color: color-mix(in srgb, var(--accent-color), #0f172a 12%);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-color), transparent 72%);
+}
+
+html body :is(
+  .add-task-btn,
+  .primary-action-btn,
+  .tasks-primary-btn,
+  .calendar-primary-btn,
+  .quick-plan-btn,
+  .save-profile-btn,
+  .settings-primary-btn,
+  .workspace-primary-button,
+  .btn-submit,
+  .empty-cta-btn,
+  .column-empty-add-btn,
+  .column-quick-add-btn,
+  .login-btn,
+  .register-btn,
+  .login-box button[type="submit"],
+  .register-box button[type="submit"],
+  .auth-primary-link
+):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-color), #0f172a 14%);
+  border-color: color-mix(in srgb, var(--accent-color), #0f172a 24%);
+}
+
+html body :is(
+  .welcome-tag,
+  .calendar-tag,
+  .detail-tag,
+  .kanban-tag,
+  .tasks-tag,
+  .profile-tag,
+  .settings-tag,
+  .workspace-eyebrow,
+  .selected-date-text
+) {
+  color: var(--accent-color);
+}
+
+html[data-theme="light"] body :is(.today-btn, .cell-more-badge, .status-tab-btn.active, .tv-switch-btn.active) {
+  color: color-mix(in srgb, var(--accent-color), #0f172a 35%);
+  background: color-mix(in srgb, var(--accent-color), white 88%);
+  border-color: color-mix(in srgb, var(--accent-color), white 60%);
+}
+
+html body :is(.task-card, .kanban-card, .recent-task-row).is-selected,
+html body .task-card:focus-within,
+html body .kanban-card:focus-within {
+  border-color: color-mix(in srgb, var(--accent-color), white 35%);
+}
+
+html body :is(.task-card, .kanban-card) {
+  border-left-color: var(--accent-color);
+}
+
+html body .bar-fill.active {
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-color), white 18%),
+    color-mix(in srgb, var(--accent-color), #0f172a 16%)
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-color), transparent 72%);
+}
+
+html body .bar-fill.active:hover {
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-color), white 8%),
+    color-mix(in srgb, var(--accent-color), #0f172a 24%)
+  );
+}
+
+html body .chart-col.is-today .bar-label { color: var(--accent-color); }
+
+html body .chart-col.is-today .bar-track {
+  background: color-mix(in srgb, var(--accent-color), transparent 93%);
+}
+
+html body .chart-col .bar-track {
+  border-radius: 8px 8px 0 0;
+}
+
+html[data-theme="light"] body .kanban-column.drag-over {
+  background: color-mix(in srgb, var(--accent-color), white 94%);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color), transparent 82%);
+}
+
+html[data-theme="light"] body .kanban-column.drag-over .column-drop-zone-hint {
+  color: color-mix(in srgb, var(--accent-color), #0f172a 32%);
+  border-color: color-mix(in srgb, var(--accent-color), transparent 38%);
+  background: color-mix(in srgb, var(--accent-color), white 91%);
+}
+
+html[data-theme="light"] body .kanban-card.is-dragging {
+  opacity: .28;
+  box-shadow: 0 0 0 2px var(--accent-color);
+}
+
+html[data-theme="light"] body .toast-card,
+html[data-theme="light"] body .toast-card.toast-celebrate {
+  background: #fff;
+  border-color: #dbe3ed;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+}
+
+html[data-theme="light"] body .toast-card .toast-message-text { color: #172033; }
+html[data-theme="light"] body .toast-card .toast-close-btn { color: #64748b; }
+html[data-theme="light"] body .toast-card.toast-celebrate .toast-icon-box { color: #92400e; }
+
+html[data-theme="light"] body .timeline-item-card:hover,
+html[data-theme="light"] body .timeline-item-card.is-completed {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+html[data-theme="light"] body .timeline-item-card:hover .date-task-title,
+html[data-theme="light"] body .timeline-item-card .date-task-title.done {
+  color: #475569;
+}
+
+html[data-theme="light"] body .timeline-item-card .date-task-desc { color: #64748b; }
+html[data-theme="light"] body .timeline-item-card .date-task-range { color: var(--accent-color); }
+
+html[data-theme="light"] body .empty-state-card {
+  background: #fff;
+  border: 1px dashed #cbd5e1;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .045);
+}
+
+html[data-theme="light"] body .empty-state-card h3 { color: #172033; }
+html[data-theme="light"] body .empty-state-card p { color: #64748b; }
+
+html body :is(button, a, input, textarea, select):focus-visible {
+  outline-color: var(--accent-color);
+}
+
+html[data-theme="light"] ::selection {
+  background: color-mix(in srgb, var(--accent-color), white 72%);
+  color: #0f172a;
+}
+
+html body .input-wrapper input:focus {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color), transparent 82%);
+}
+
+html body .login-box .forgot-password-row a,
+html body .login-box .auth-switch-link a,
+html body .register-box .auth-switch-link a {
+  color: var(--accent-color);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

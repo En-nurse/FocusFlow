@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTasks } from "../context/useTasks";
 import { useToast } from "../context/useToast";
 import { useSettings } from "../context/useSettings";
@@ -19,8 +19,8 @@ import "./Settings.css";
 
 const CATEGORIES = [
   { id: "profile", label: "My Profile", thai: "โปรไฟล์", icon: "♙" },
-  { id: "appearance", label: "Appearance", thai: "รูปลักษณ์", icon: "◐" },
-  { id: "preferences", label: "Preferences", thai: "การตั้งค่า", icon: "☷" },
+  { id: "appearance", label: "Appearance", thai: "ธีม", icon: "◐" },
+  { id: "preferences", label: "Preferences", thai: "การใช้งาน", icon: "☷" },
   { id: "notifications", label: "Notifications", thai: "การแจ้งเตือน", icon: "♧" },
   { id: "security", label: "Security", thai: "ความปลอดภัย", icon: "◇" },
   { id: "data", label: "Data & Account", thai: "ข้อมูลและบัญชี", icon: "▤" },
@@ -79,7 +79,8 @@ function Toggle({ checked, onChange, label, disabled = false }) {
   );
 }
 
-function Settings() {
+function Settings({ modal = false, onClose }) {
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, tasks, updateUser, deleteTask } = useTasks();
@@ -105,6 +106,15 @@ function Settings() {
   const [deletingTasks, setDeletingTasks] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [storage, setStorage] = useState({ loading: false, count: 0, bytes: 0, error: "" });
+
+  useEffect(() => {
+    if (!modal) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [modal, onClose]);
 
   useEffect(() => {
     setProfileForm(getInitialProfile(user));
@@ -185,7 +195,7 @@ function Settings() {
       setStorage((current) => ({ ...current, loading: true, error: "" }));
     }
     setActiveCategory(categoryId);
-    setSearchParams({ section: categoryId }, { replace: true });
+    setSearchParams({ section: categoryId }, { replace: true, state: location.state });
   };
 
   const confirmResetSettings = () => {
@@ -336,10 +346,10 @@ function Settings() {
   const confirmDeleteTasks = () => {
     if (deletingTasks || tasks.length === 0) return;
     showConfirm({
-      title: "ลบ Tasks ทั้งหมด",
-      message: `การดำเนินการนี้จะลบงาน ${tasks.length} รายการและไฟล์แนบของงานออกจากบัญชีนี้อย่างถาวร`,
-      confirmText: "ลบงานทั้งหมด",
-      cancelText: "เก็บข้อมูลไว้",
+      title: "Delete all tasks",
+      message: `This will permanently delete ${tasks.length} tasks and their attachments from your account.`,
+      confirmText: "Delete all tasks",
+      cancelText: "Keep my data",
       type: "danger",
       onConfirm: async () => {
         setDeletingTasks(true);
@@ -349,9 +359,9 @@ function Settings() {
             await deleteTask(task.id);
             deleted += 1;
           }
-          showToast("ลบ Tasks ทั้งหมดแล้ว", "success");
+          showToast("All tasks deleted.", "success");
         } catch (error) {
-          showToast(`ลบแล้ว ${deleted} รายการ แต่รายการที่เหลือลบไม่สำเร็จ: ${error.message}`, "error");
+          showToast(`Deleted ${deleted} tasks, but could not delete the remaining tasks: ${error.message}`, "error");
         } finally {
           setDeletingTasks(false);
         }
@@ -362,10 +372,10 @@ function Settings() {
   const confirmDeleteAccount = () => {
     if (deletingAccount) return;
     showConfirm({
-      title: "ลบบัญชี FocusFlow",
-      message: "บัญชี Tasks และไฟล์ของคุณจะถูกลบถาวร การกู้คืนทำไม่ได้ ต้องติดตั้ง Supabase Edge Function delete-account ก่อนใช้งาน",
-      confirmText: "ลบบัญชีถาวร",
-      cancelText: "ยกเลิก",
+      title: "Delete FocusFlow account",
+      message: "Your account, tasks, and files will be permanently deleted and cannot be recovered. The delete-account Supabase Edge Function must be deployed before this action is available.",
+      confirmText: "Permanently delete account",
+      cancelText: "Cancel",
       type: "danger",
       onConfirm: async () => {
         setDeletingAccount(true);
@@ -373,10 +383,10 @@ function Settings() {
           const { error } = await supabase.functions.invoke("delete-account", { body: {} });
           if (error) throw error;
           await supabase.auth.signOut({ scope: "local" });
-          showToast("บัญชีถูกลบแล้ว", "success");
+          showToast("Your account has been deleted.", "success");
           navigate("/register", { replace: true });
         } catch (error) {
-          showToast(error.message || "ลบบัญชีไม่สำเร็จ ตรวจสอบการ Deploy Edge Function", "error");
+          showToast(error.message || "Could not delete your account. Check that the Edge Function is deployed.", "error");
         } finally {
           setDeletingAccount(false);
         }
@@ -449,9 +459,9 @@ function Settings() {
     <div className="settings-sections">
       <section className="settings-panel">
         <h3>{tr("ธีม", "Theme")}</h3>
-        <p className="settings-panel-desc">{tr("เลือกสว่าง มืด หรือใช้การตั้งค่าของระบบ", "Choose light, dark, or follow your system setting")}</p>
+        <p className="settings-panel-desc">{tr("เลือกธีมสว่างหรือมืด", "Choose a light or dark theme")}</p>
         <div className="theme-options">
-          {[{ id: "light", label: tr("สว่าง", "Light") }, { id: "dark", label: tr("มืด", "Dark") }, { id: "system", label: tr("ตามระบบ", "System") }].map((theme) => (
+          {[{ id: "light", label: tr("สว่าง", "Light") }, { id: "dark", label: tr("มืด", "Dark") }].map((theme) => (
             <button key={theme.id} type="button" className={`theme-option ${settings.theme === theme.id ? "selected" : ""}`} onClick={() => saveSetting({ theme: theme.id })} aria-pressed={settings.theme === theme.id}>
               <span className={`theme-preview theme-preview-${theme.id}`}><i /><i /><i /></span>
               <span>{theme.label}</span>
@@ -475,16 +485,16 @@ function Settings() {
   const renderPreferences = () => (
     <div className="settings-sections">
       <section className="settings-panel">
-        <SettingRow title={tr("ภาษา", "Language")} description={tr("ใช้กับเมนูหลักและหน้า Settings", "Applied to primary navigation and Settings")}>
-          <select value={settings.language} aria-label={tr("ภาษา", "Language")} onChange={(event) => saveSetting({ language: event.target.value })}><option value="th">ไทย</option><option value="en">English</option></select>
+        <SettingRow title={tr("ภาษา", "Language")} description={tr("เลือกภาษาที่ใช้แสดงใน FocusFlow", "Choose the language used in FocusFlow")}>
+          <select value={settings.language} onChange={(event) => saveSetting({ language: event.target.value })} aria-label={tr("ภาษา", "Language")}>
+            <option value="th">ไทย</option>
+            <option value="en">English</option>
+          </select>
         </SettingRow>
         <SettingRow title={tr("รูปแบบวันที่", "Date format")} description={`${tr("ตัวอย่างวันนี้", "Today's date")}: ${formatDisplayDate(getLocalDateString())}`}>
           <select value={settings.dateFormat} onChange={(event) => saveSetting({ dateFormat: event.target.value })} aria-label={tr("รูปแบบวันที่", "Date format")}>
-            <option value="th">{tr("ไทย (พ.ศ.)", "Thai Buddhist calendar")}</option><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option>
+            <option value="th">{tr("วัน เดือน ปี (พ.ศ.)", "Day Month Year (B.E.)")}</option><option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option>
           </select>
-        </SettingRow>
-        <SettingRow title={tr("รูปแบบเวลา", "Time format")} description={tr("ยังไม่มีฟิลด์เวลาในงาน จึงยังไม่มีผลกับการแสดงผล", "Tasks do not currently have time fields, so this setting has no effect yet")}>
-          <select value={settings.timeFormat} disabled aria-label={tr("รูปแบบเวลา", "Time format")}><option value="24h">{tr("24 ชั่วโมง", "24-hour")}</option><option value="12h">{tr("12 ชั่วโมง (ยังไม่รองรับ)", "12-hour (unavailable)")}</option></select>
         </SettingRow>
         <SettingRow title={tr("วันเริ่มต้นของสัปดาห์", "Week starts on")} description={tr("กำหนดวันแรกของตาราง Calendar", "Sets the first day in Calendar")}>
           <select value={settings.weekStart} onChange={(event) => saveSetting({ weekStart: event.target.value })} aria-label={tr("วันเริ่มต้นของสัปดาห์", "Week starts on")}>
@@ -530,20 +540,19 @@ function Settings() {
     <div className="settings-sections">
       <section className="settings-panel">
         <h3>{tr("รหัสผ่าน", "Password")}</h3>
-        <SettingRow title={tr("ตั้งรหัสผ่านใหม่", "Reset password")} description={tr("ส่งลิงก์ยืนยันไปยังอีเมลบัญชีของคุณ", "Send a reset link to your account email")}>
+        <SettingRow title={tr("ตั้งรหัสผ่านใหม่", "Reset password")}>
           <button type="button" className="settings-secondary-btn" disabled={sendingPassword} onClick={sendPasswordReset}>{sendingPassword ? tr("กำลังส่ง...", "Sending...") : tr("ส่งลิงก์", "Send link")}</button>
         </SettingRow>
       </section>
       <section className="settings-panel">
         <h3>{tr("เซสชัน", "Sessions")}</h3>
-        <SettingRow title={tr("ออกจากระบบอุปกรณ์นี้", "Sign out on this device")} description={tr("สิ้นสุดเซสชันปัจจุบัน", "End the current session")}>
+        <SettingRow title={tr("ออกจากระบบอุปกรณ์นี้", "Sign out on this device")}>
           <button type="button" className="settings-secondary-btn" disabled={signingOut} onClick={() => signOut("local")}>{tr("ออกจากระบบ", "Sign out")}</button>
         </SettingRow>
-        <SettingRow title={tr("ออกจากระบบทุกอุปกรณ์", "Sign out on all devices")} description={tr("Supabase Auth จะยกเลิกเซสชันอื่นของบัญชีนี้ด้วย", "Supabase Auth will revoke the other sessions on this account")}>
+        <SettingRow title={tr("ออกจากระบบทุกอุปกรณ์", "Sign out on all devices")}>
           <button type="button" className="settings-secondary-btn" disabled={signingOut} onClick={() => signOut("global")}>{tr("ออกจากทุกอุปกรณ์", "Sign out everywhere")}</button>
         </SettingRow>
       </section>
-      <p className="settings-inline-note">{tr("การเปลี่ยนรหัสผ่านใช้ลิงก์ยืนยันทางอีเมล", "Password changes use a verification link sent by email")}</p>
     </div>
   );
 
@@ -566,12 +575,12 @@ function Settings() {
         <p className="settings-inline-note">{tr("คำนวณจากไฟล์ในโฟลเดอร์ผู้ใช้ของ Bucket task-images", "Calculated from the user's folder in the task-images bucket")}</p>
       </section>
       <section className="settings-panel danger-zone">
-        <h3>{tr("พื้นที่ดำเนินการถาวร", "Danger zone")}</h3>
-        <SettingRow title={tr("ลบ Tasks ทั้งหมด", "Delete all tasks")}>
-          <button type="button" className="settings-danger-btn" disabled={deletingTasks || tasks.length === 0} onClick={confirmDeleteTasks}>{deletingTasks ? tr("กำลังลบ...", "Deleting...") : tr("ลบ Tasks", "Delete tasks")}</button>
+        <h3>Danger zone</h3>
+        <SettingRow title="Delete all tasks">
+          <button type="button" className="settings-danger-btn" disabled={deletingTasks || tasks.length === 0} onClick={confirmDeleteTasks}>{deletingTasks ? "Deleting..." : "Delete tasks"}</button>
         </SettingRow>
-        <SettingRow title={tr("ลบบัญชีผู้ใช้งาน", "Delete account")}>
-          <button type="button" className="settings-danger-btn" disabled={deletingAccount} onClick={confirmDeleteAccount}>{deletingAccount ? tr("กำลังลบ...", "Deleting...") : tr("ลบบัญชี", "Delete account")}</button>
+        <SettingRow title="Delete account">
+          <button type="button" className="settings-danger-btn" disabled={deletingAccount} onClick={confirmDeleteAccount}>{deletingAccount ? "Deleting..." : "Delete account"}</button>
         </SettingRow>
       </section>
     </div>
@@ -587,13 +596,17 @@ function Settings() {
   };
   const active = CATEGORIES.find((category) => category.id === activeCategory);
 
+  const closeSettings = () => (onClose ? onClose() : navigate("/dashboard"));
+
   return (
-    <main className="settings-page">
+    <main className={`settings-page ${modal ? "settings-modal-overlay" : ""}`} onMouseDown={(event) => { if (modal && event.target === event.currentTarget) closeSettings(); }}>
+      <div className={`settings-dialog ${modal ? "settings-dialog-modal" : ""}`} role={modal ? "dialog" : undefined} aria-modal={modal ? "true" : undefined} aria-labelledby="settings-page-title">
       <header className="settings-header">
         <div className="settings-tag">{tr("บัญชีและพื้นที่ทำงาน", "ACCOUNT & WORKSPACE")}</div>
-        <h1 className="settings-title">{tr("การตั้งค่า", "Settings")}</h1>
+        <h1 id="settings-page-title" className="settings-title">{tr("การตั้งค่า", "Settings")}</h1>
         <p className="settings-desc">{tr("จัดการโปรไฟล์ รูปลักษณ์ และการทำงานของ FocusFlow", "Manage your profile, appearance, and FocusFlow preferences")}</p>
       </header>
+      {modal && <button type="button" className="settings-modal-close" aria-label="Close settings" onClick={closeSettings}>×</button>}
 
       <div className="settings-layout">
         <nav className="settings-category-nav" aria-label={tr("หมวดหมู่การตั้งค่า", "Settings categories")}>
@@ -607,10 +620,6 @@ function Settings() {
           <div className="settings-storage-note">{tr("การตั้งค่าซิงก์กับบัญชี ส่วน Sidebar เก็บไว้ในอุปกรณ์นี้", "Preferences sync with your account. Sidebar layout stays on this device.")}</div>
         </nav>
 
-        <label className="settings-mobile-nav-label" htmlFor="settings-mobile-nav">{tr("หมวดหมู่", "Category")}</label>
-        <select id="settings-mobile-nav" className="settings-mobile-nav" value={activeCategory} onChange={(event) => handleCategoryChange(event.target.value)}>
-          {CATEGORIES.map((category) => <option key={category.id} value={category.id}>{isEnglish ? category.label : category.thai}</option>)}
-        </select>
 
         <section className="settings-content" aria-labelledby="settings-content-title">
           <div className="settings-content-header">
@@ -620,6 +629,7 @@ function Settings() {
           </div>
           {settingsReady ? contentByCategory[activeCategory]() : <div className="settings-loading" role="status">กำลังโหลดการตั้งค่าบัญชี...</div>}
         </section>
+      </div>
       </div>
     </main>
   );

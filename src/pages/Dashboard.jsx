@@ -6,10 +6,21 @@ import { TASK_COLORS, DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import TaskImage from "../components/TaskImage";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
 import { formatDisplayDate, useLocalDateString } from "../lib/date";
+import { useSettings } from "../context/useSettings";
 import "./Dashboard.css";
 import "../styles/task-modal.css";
 
 function Dashboard() {
+  const { settings } = useSettings();
+  const isEnglish = settings.language === "en";
+  const tr = (thai, english) => (isEnglish ? english : thai);
+  const todayStr = useLocalDateString();
+  const getEffectiveTaskStatus = (task) => {
+    if (task.status === "Completed") return "Completed";
+    if (task.startDate && task.startDate > todayStr) return "Not Started";
+    if (task.startDate && task.startDate === todayStr) return "In Progress";
+    return task.status || "Not Started";
+  };
   const { tasks, user, addTask, updateTask, updateTaskStatus } = useTasks();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -67,12 +78,12 @@ function Dashboard() {
     if (!file) return;
 
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      showToast("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG และ WebP เท่านั้น", "error");
+      showToast("Only JPG, PNG, and WebP images are supported.", "error");
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      showToast("ขนาดไฟล์รูปภาพต้องไม่เกิน 2MB", "error");
+      showToast("Image size must not exceed 2 MB.", "error");
       return;
     }
 
@@ -83,7 +94,7 @@ function Dashboard() {
     setImageFile(file);
     const localUrl = URL.createObjectURL(file);
     setFormData((prev) => ({ ...prev, imageUrl: localUrl }));
-    showToast("เลือกรูปภาพเรียบร้อย", "info");
+    showToast("Image selected.", "info");
   };
 
   const handleRemoveImage = () => {
@@ -108,7 +119,7 @@ function Dashboard() {
     if (!formData.title.trim() || isSubmitting) return;
 
     if (formData.startDate && formData.dueDate && formData.startDate > formData.dueDate) {
-      showToast("วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด", "error");
+      showToast("The start date must be on or before the due date.", "error");
       return;
     }
 
@@ -125,14 +136,14 @@ function Dashboard() {
 
       if (editingTask) {
         await updateTask(editingTask.id, payload);
-        showToast(`บันทึกการแก้ไข "${formData.title}" เรียบร้อย`, 'info');
+        showToast(`Saved changes to "${formData.title}".`, 'info');
       } else {
         await addTask(payload);
-        showToast(`สร้างงานใหม่ "${formData.title}" สำเร็จ`, 'success');
+        showToast(`Created "${formData.title}".`, 'success');
       }
       handleCloseModal();
     } catch (error) {
-      showToast(error.message || 'เกิดข้อผิดพลาดในการบันทึกงาน', 'error');
+      showToast(error.message || 'Could not save the task.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -144,36 +155,34 @@ function Dashboard() {
     try {
       await updateTaskStatus(task.id, nextStatus);
       if (!isCompleted) {
-        showToast(`ทำงาน "${task.title}" เสร็จสิ้นแล้ว`, "celebrate");
+        showToast(`Task "${task.title}" completed`, "celebrate");
       } else {
-        showToast(`สลับสถานะ "${task.title}" กลับเป็นกำลังทำ`, "info");
+        showToast(`Changed status "${task.title}" back to In Progress`, "info");
       }
     } catch (error) {
-      showToast(error.message || 'เกิดข้อผิดพลาดในการเปลี่ยนสถานะ', "error");
+      showToast(error.message || 'Could not update task status.', "error");
     }
   };
 
   const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((t) => t.status === "Completed").length;
+  const completedTasks = tasks.filter((task) => getEffectiveTaskStatus(task) === "Completed").length;
   const inProgressTasks = tasks.filter(
-    (t) => t.status === "In Progress",
+    (task) => getEffectiveTaskStatus(task) === "In Progress",
   ).length;
   const notStartedTasks = tasks.filter(
-    (t) => t.status === "Not Started",
+    (task) => getEffectiveTaskStatus(task) === "Not Started",
   ).length;
 
   const completionRate =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   // Time-based greeting (pure state init)
-  const [greeting] = useState(() => {
-    const hour = new Date().getHours();
-    return hour < 12
-      ? "สวัสดีตอนเช้า"
-      : hour < 17
-        ? "สวัสดีตอนบ่าย"
-        : "สวัสดีตอนเย็น";
-  });
+  const hour = new Date().getHours();
+  const greeting = hour < 12
+    ? tr("สวัสดีตอนเช้า", "Good morning")
+    : hour < 17
+      ? tr("สวัสดีตอนบ่าย", "Good afternoon")
+      : tr("สวัสดีตอนเย็น", "Good evening");
 
   // ===== Date helpers (ใช้เวลาท้องถิ่น) =====
   const toLocalDateStr = (d) => {
@@ -181,29 +190,30 @@ function Dashboard() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   };
   const formatShortDate = (dateStr) => {
-    return formatDisplayDate(dateStr, { compact: true });
+    return formatDisplayDate(dateStr);
   };
   const formatDateRange = (start, end) => {
-    if (!start && !end) return "ไม่ระบุกำหนดส่ง";
+    if (!start && !end) return tr("ไม่มีกำหนดส่ง", "No due date");
     if (!start || start === end) return formatShortDate(end || start);
     if (!end) return formatShortDate(start);
     return `${formatShortDate(start)} – ${formatShortDate(end)}`;
   };
 
-  const todayStr = useLocalDateString();
   const today = new Date(`${todayStr}T00:00:00`);
 
   // Weekly Activity: งานที่ครบกำหนดในสัปดาห์ปัจจุบัน (จันทร์ - อาทิตย์)
   const mondayOffset = (today.getDay() + 6) % 7;
   const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - mondayOffset);
-  const dayNames = [
-    { day: "จ.", label: "จันทร์" },
-    { day: "อ.", label: "อังคาร" },
-    { day: "พ.", label: "พุธ" },
-    { day: "พฤ.", label: "พฤหัสฯ" },
-    { day: "ศ.", label: "ศุกร์" },
-    { day: "ส.", label: "เสาร์" },
-    { day: "อา.", label: "อาทิตย์" },
+  const dayNames = isEnglish ? [
+    { day: "Mon", label: "Monday" }, { day: "Tue", label: "Tuesday" },
+    { day: "Wed", label: "Wednesday" }, { day: "Thu", label: "Thursday" },
+    { day: "Fri", label: "Friday" }, { day: "Sat", label: "Saturday" },
+    { day: "Sun", label: "Sunday" },
+  ] : [
+    { day: "จ.", label: "วันจันทร์" }, { day: "อ.", label: "วันอังคาร" },
+    { day: "พ.", label: "วันพุธ" }, { day: "พฤ.", label: "วันพฤหัสบดี" },
+    { day: "ศ.", label: "วันศุกร์" }, { day: "ส.", label: "วันเสาร์" },
+    { day: "อา.", label: "วันอาทิตย์" },
   ];
   const weekDays = dayNames.map((item, i) => {
     const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
@@ -248,10 +258,10 @@ function Dashboard() {
 
   const getUrgency = (dueDate) => {
     const diff = daysUntil(dueDate);
-    if (diff < 0) return { cls: "overdue", text: `เลยกำหนด ${Math.abs(diff)} วัน` };
-    if (diff === 0) return { cls: "today", text: "ครบกำหนดวันนี้" };
-    if (diff === 1) return { cls: "soon", text: "พรุ่งนี้" };
-    return { cls: "soon", text: `อีก ${diff} วัน` };
+    if (diff < 0) return { cls: "overdue", text: tr(`เลยกำหนด ${Math.abs(diff)} วัน`, `Overdue by ${Math.abs(diff)} days`) };
+    if (diff === 0) return { cls: "today", text: tr("ครบกำหนดวันนี้", "Due today") };
+    if (diff === 1) return { cls: "soon", text: tr("พรุ่งนี้", "Tomorrow") };
+    return { cls: "soon", text: tr(`อีก ${diff} วัน`, `In ${diff} days`) };
   };
 
   const goToTasks = (status) => navigate(`/tasks?view=list&status=${encodeURIComponent(status)}`);
@@ -261,15 +271,15 @@ function Dashboard() {
       {/* Top Welcome Header */}
       <div className="dashboard-topbar">
         <div className="topbar-welcome">
-          <div className="welcome-tag">DAILY OVERVIEW</div>
+          <div className="welcome-tag">{tr("ภาพรวมประจำวัน", "DAILY OVERVIEW")}</div>
           <h1 className="dash-title">
             {greeting},{" "}
-            <span className="gradient-text">{user.name || "ผู้ใช้งาน"}</span>
+            <span className="gradient-text">{user.name || "User"}</span>
           </h1>
           <p className="dash-desc">
             {totalTasks > 0
-              ? `คุณมีงานค้างอยู่ ${totalTasks - completedTasks} รายการ และทำเสร็จแล้ว ${completedTasks} รายการ`
-              : "เริ่มต้นวางแผนงานของคุณให้มีประสิทธิภาพได้ที่นี่"}
+              ? tr(`คุณมีงานค้าง ${totalTasks - completedTasks} รายการ และทำเสร็จแล้ว ${completedTasks} รายการ`, `You have ${totalTasks - completedTasks} tasks remaining and have completed ${completedTasks}.`)
+              : tr("เริ่มวางแผนงานของคุณได้ที่นี่", "Start planning your work more effectively.")}
           </p>
         </div>
 
@@ -289,7 +299,7 @@ function Dashboard() {
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
-            <span>เพิ่มงานใหม่</span>
+            <span>{tr("เพิ่มงานใหม่", "Add new task")}</span>
           </button>
         </div>
       </div>
@@ -297,9 +307,9 @@ function Dashboard() {
       {/* 4 Stat Cards */}
       <div className="stats-row">
         {/* Total Tasks */}
-        <div className="stat-card total-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("All")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("All"); } }} title="ดูงานทั้งหมด">
+        <div className="stat-card total-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("All")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("All"); } }} title={tr("ดูงานทั้งหมด", "View all tasks")}>
           <div className="stat-header">
-            <span className="stat-label">Total Tasks</span>
+            <span className="stat-label">{tr("งานทั้งหมด", "Total Tasks")}</span>
             <div className="stat-icon blue">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -321,14 +331,71 @@ function Dashboard() {
           </div>
           <div className="stat-number">{totalTasks}</div>
           <div className="stat-footer">
-            <span className="stat-caption">งานทั้งหมดที่คุณสร้างในระบบ</span>
+            <span className="stat-caption">{tr("งานทั้งหมดในบัญชีของคุณ", "All tasks in your account")}</span>
+          </div>
+        </div>
+
+        {/* Not Started */}
+        <div className="stat-card pending-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("Not Started")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("Not Started"); } }} title={tr("ดูงานที่รอดำเนินการ", "View tasks not started")}>
+          <div className="stat-header">
+            <span className="stat-label">{tr("รอดำเนินการ", "Not Started")}</span>
+            <div className="stat-icon slate">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" x2="12" y1="8" y2="12" />
+                <line x1="12" x2="12.01" y1="16" y2="16" />
+              </svg>
+            </div>
+          </div>
+          <div className="stat-number">{notStartedTasks}</div>
+          <div className="stat-footer">
+            <span className="stat-caption">{tr("งานที่รอดำเนินการ", "Tasks not started")}</span>
+          </div>
+        </div>
+
+        {/* In Progress */}
+        <div className="stat-card progress-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("In Progress")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("In Progress"); } }} title={tr("ดูงานที่กำลังทำ", "View in-progress tasks")}>
+          <div className="stat-header">
+            <span className="stat-label">{tr("กำลังทำ", "In Progress")}</span>
+            <div className="stat-icon amber">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </div>
+          </div>
+          <div className="stat-number">{inProgressTasks}</div>
+          <div className="stat-footer">
+            <span className="stat-caption inprogress-text">
+              ● In progress
+            </span>
           </div>
         </div>
 
         {/* Completed Tasks */}
-        <div className="stat-card completed-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("Completed")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("Completed"); } }} title="ดูงานที่เสร็จสิ้น">
+        <div className="stat-card completed-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("Completed")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("Completed"); } }} title={tr("ดูงานที่เสร็จแล้ว", "View completed tasks")}>
           <div className="stat-header">
-            <span className="stat-label">Completed</span>
+            <span className="stat-label">{tr("เสร็จสิ้น", "Completed")}</span>
             <div className="stat-icon green">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -356,63 +423,6 @@ function Dashboard() {
             />
           </div>
         </div>
-
-        {/* In Progress */}
-        <div className="stat-card progress-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("In Progress")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("In Progress"); } }} title="ดูงานที่กำลังทำ">
-          <div className="stat-header">
-            <span className="stat-label">In Progress</span>
-            <div className="stat-icon amber">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            </div>
-          </div>
-          <div className="stat-number">{inProgressTasks}</div>
-          <div className="stat-footer">
-            <span className="stat-caption inprogress-text">
-              ● กำลังดำเนินการอยู่
-            </span>
-          </div>
-        </div>
-
-        {/* Not Started */}
-        <div className="stat-card pending-card is-clickable" role="button" tabIndex={0} onClick={() => goToTasks("Not Started")} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goToTasks("Not Started"); } }} title="ดูงานที่รอดำเนินการ">
-          <div className="stat-header">
-            <span className="stat-label">Not Started</span>
-            <div className="stat-icon slate">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" x2="12" y1="8" y2="12" />
-                <line x1="12" x2="12.01" y1="16" y2="16" />
-              </svg>
-            </div>
-          </div>
-          <div className="stat-number">{notStartedTasks}</div>
-          <div className="stat-footer">
-            <span className="stat-caption">งานที่รอดำเนินการ</span>
-          </div>
-        </div>
       </div>
 
       {/* Main Grid: Weekly Chart & Recent Tasks */}
@@ -421,9 +431,9 @@ function Dashboard() {
         <div className="dashboard-card chart-card">
           <div className="card-header">
             <div>
-              <div className="card-tag">ANALYTICS</div>
-              <h3>Weekly Activity</h3>
-              <p>งานที่ครบกำหนดในสัปดาห์นี้ ({weekTotal} งาน)</p>
+              <div className="card-tag">{tr("สถิติ", "ANALYTICS")}</div>
+              <h3>{tr("กิจกรรมประจำสัปดาห์", "Weekly Activity")}</h3>
+              <p>{tr(`งานที่ครบกำหนดสัปดาห์นี้ (${weekTotal} งาน)`, `Tasks due this week (${weekTotal})`)}</p>
             </div>
             <span className="badge-pill">
               {formatShortDate(weekStartStr)} – {formatShortDate(weekEndStr)}
@@ -444,14 +454,14 @@ function Dashboard() {
                     <div
                       className={`bar-fill ${item.count > 0 ? "active" : ""}`}
                       style={{ height: item.height }}
-                      title={`${item.label} ${formatShortDate(item.dateStr)}: ${item.count} งาน`}
+                      title={`${item.label} ${formatShortDate(item.dateStr)}: ${item.count} tasks`}
                     >
                       {item.count > 0 && (
                         <span className="bar-tooltip">{item.count}</span>
                       )}
                     </div>
                   </div>
-                  <span className="bar-label">{item.isToday ? "วันนี้" : item.day}</span>
+                  <span className="bar-label">{item.isToday ? "Today" : item.day}</span>
                 </div>
               ))}
             </div>
@@ -478,14 +488,14 @@ function Dashboard() {
             <div className="legend-text">
               {mostActiveDay.count > 0 ? (
                 <span>
-                  วันที่มีงานกำหนดส่งมากที่สุดคือ{" "}
+                  Your busiest day is{" "}
                   <strong>
-                    วัน{mostActiveDay.label} ({mostActiveDay.count} งาน)
+                    {mostActiveDay.label} ({mostActiveDay.count} tasks)
                   </strong>
                 </span>
               ) : (
                 <span>
-                  ยังไม่มีงานกำหนดส่งในสัปดาห์นี้ เริ่มสร้างงานได้ที่ปุ่ม{" "}
+                  No tasks are due this week. Create one with the{" "}
                   <strong>เพิ่มงานใหม่</strong>
                 </span>
               )}
@@ -497,9 +507,9 @@ function Dashboard() {
         <div className="dashboard-card upcoming-card">
           <div className="card-header">
             <div>
-              <div className="card-tag">DEADLINES</div>
-              <h3>Upcoming</h3>
-              <p>งานที่เลยกำหนดและงานที่ครบกำหนดภายใน 7 วัน</p>
+              <div className="card-tag">{tr("กำหนดส่ง", "DEADLINES")}</div>
+              <h3>{tr("งานที่ใกล้ถึงกำหนด", "Upcoming")}</h3>
+              <p>{tr("งานที่เลยกำหนดและครบกำหนดภายใน 7 วัน", "Overdue tasks and deadlines in the next 7 days")}</p>
             </div>
             {overdueCount > 0 && (
               <span className="badge-pill danger">เลยกำหนด {overdueCount}</span>
@@ -514,8 +524,8 @@ function Dashboard() {
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </div>
-                <h4>ไม่มีงานเร่งด่วน</h4>
-                <p>ไม่มีงานที่เลยกำหนดหรือใกล้ถึงกำหนดในอีก 7 วัน</p>
+                <h4>{tr("ไม่มีงานเร่งด่วน", "No urgent tasks")}</h4>
+                <p>{tr("ไม่มีงานเลยกำหนดหรือครบกำหนดใน 7 วันข้างหน้า", "No overdue tasks or upcoming deadlines in the next 7 days.")}</p>
               </div>
             ) : (
               upcomingTasks.slice(0, 5).map((task) => {
@@ -532,7 +542,7 @@ function Dashboard() {
                       tabIndex={0}
                       onClick={() => handleOpenEditModal(task)}
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpenEditModal(task); } }}
-                      title="คลิกเพื่อแก้ไขงาน"
+                      title="Click to edit task"
                     >
                       <span className="upcoming-title">{task.title}</span>
                       <span className="upcoming-date">
@@ -544,8 +554,8 @@ function Dashboard() {
                       type="button"
                       className={`task-quick-check-btn`}
                       onClick={() => handleToggleTaskStatus(task)}
-                      title="ทำเครื่องหมายว่าเสร็จสิ้น"
-                      aria-label="ทำเครื่องหมายว่าเสร็จสิ้น"
+                      title="Mark as complete"
+                      aria-label="Mark as complete"
                     />
                   </div>
                 );
@@ -565,7 +575,7 @@ function Dashboard() {
         <div className="modal-backdrop" onClick={handleCloseModal}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>{editingTask ? "แก้ไขงาน" : "เพิ่มงานใหม่"}</h2>
+              <h2>{editingTask ? tr("แก้ไขงาน", "Edit task") : tr("เพิ่มงานใหม่", "Add new task")}</h2>
               <button
                 className="modal-close-btn"
                 onClick={handleCloseModal}
@@ -578,11 +588,11 @@ function Dashboard() {
             <form onSubmit={handleSubmit} className="task-form">
               <div className="form-group">
                 <label>
-                  ชื่องาน <span className="req">*</span>
+                  {tr("ชื่องาน", "Task title")} <span className="req">*</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น ตรวจเช็คข้อมูลประจำวัน"
+                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily data")}
                   value={formData.title}
                   onChange={(e) =>
                     setFormData({ ...formData, title: e.target.value })
@@ -593,10 +603,10 @@ function Dashboard() {
               </div>
 
               <div className="form-group">
-                <label>รายละเอียด</label>
+                <label>{tr("รายละเอียด", "Description")}</label>
                 <textarea
                   rows="3"
-                  placeholder="รายละเอียดเพิ่มเติมของงานนี้..."
+                  placeholder={tr("รายละเอียดเพิ่มเติมของงานนี้...", "Add details about this task...")}
                   value={formData.description}
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
@@ -605,7 +615,7 @@ function Dashboard() {
               </div>
 
               <div className="form-group">
-                <label>แนบรูปภาพประกอบ</label>
+                <label>{tr("แนบรูปภาพประกอบ", "Attach an image")}</label>
                 {formData.imageUrl ? (
                   <div className="task-image-preview-box">
                     <TaskImage
@@ -617,9 +627,9 @@ function Dashboard() {
                       type="button"
                       className="remove-image-btn"
                       onClick={handleRemoveImage}
-                      title="ลบรูปภาพ"
+                      title={tr("ลบรูปภาพ", "Remove image")}
                     >
-                      ✕ ลบรูปภาพ
+                      ✕ {tr("ลบรูปภาพ", "Remove image")}
                     </button>
                   </div>
                 ) : (
@@ -645,14 +655,14 @@ function Dashboard() {
                       <circle cx="9" cy="9" r="2" />
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                     </svg>
-                    <span>คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)</span>
+                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, or WebP, up to 2 MB)")}</span>
                   </label>
                 )}
               </div>
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>วันที่เริ่ม (Start Date)</label>
+                  <label>{tr("วันที่เริ่ม", "Start date")}</label>
                   <input
                     type="date"
                     value={formData.startDate}
@@ -664,7 +674,7 @@ function Dashboard() {
                 </div>
 
                 <div className="form-group">
-                  <label>วันที่สิ้นสุด (Due Date)</label>
+                  <label>{tr("วันที่สิ้นสุด", "Due date")}</label>
                   <input
                     type="date"
                     value={formData.dueDate}
@@ -677,21 +687,21 @@ function Dashboard() {
               </div>
 
               <div className="form-group">
-                <label>สถานะ</label>
+                <label>{tr("สถานะ", "Status")}</label>
                 <select
                   value={formData.status}
                   onChange={(e) =>
                     setFormData({ ...formData, status: e.target.value })
                   }
                 >
-                  <option value="Not Started">Not Started (รอดำเนินการ)</option>
-                  <option value="In Progress">In Progress (กำลังทำ)</option>
-                  <option value="Completed">Completed (เสร็จสิ้น)</option>
+                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
+                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
+                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
                 </select>
               </div>
 
               <div className="form-group">
-                <label>เลือกสีงาน</label>
+                <label>{tr("เลือกสีงาน", "Choose a task color")}</label>
                 <div className="color-swatches">
                   {TASK_COLORS.map((c) => (
                     <button
@@ -713,10 +723,10 @@ function Dashboard() {
                   className="btn-cancel"
                   onClick={handleCloseModal}
                 >
-                  ยกเลิก
+                  {tr("ยกเลิก", "Cancel")}
                 </button>
                 <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? "กำลังบันทึก..." : (editingTask ? "บันทึกการแก้ไข" : "สร้างงานใหม่")}
+                  {isSubmitting ? tr("กำลังบันทึก...", "Saving...") : (editingTask ? tr("บันทึกการเปลี่ยนแปลง", "Save changes") : tr("สร้างงาน", "Create task"))}
                 </button>
               </div>
             </form>

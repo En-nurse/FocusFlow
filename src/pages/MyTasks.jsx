@@ -6,10 +6,14 @@ import TaskImage from '../components/TaskImage';
 import TasksViewHeader, { TasksSearchBar } from '../components/TasksViewHeader';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from '../lib/taskStorage';
 import { formatDisplayDate, useLocalDateString } from '../lib/date';
+import { useSettings } from '../context/useSettings';
 import './MyTasks.css';
 import '../styles/task-modal.css';
 
 function MyTasks() {
+  const { settings } = useSettings();
+  const isEnglish = settings.language === "en";
+  const tr = (thai, english) => (isEnglish ? english : thai);
   const {
     tasks,
     addTask,
@@ -51,6 +55,12 @@ function MyTasks() {
   });
 
   const todayStr = useLocalDateString();
+  const getEffectiveTaskStatus = (task) => {
+    if (task.status === "Completed") return "Completed";
+    if (task.startDate && task.startDate > todayStr) return "Not Started";
+    if (task.startDate && task.startDate === todayStr) return "In Progress";
+    return task.status || "Not Started";
+  };
 
   const handleOpenAddModal = () => {
     setImageFile(null);
@@ -81,7 +91,7 @@ function MyTasks() {
       dueDate: task.dueDate || "",
       priority: task.priority || "Normal",
       color: task.color || DEFAULT_TASK_COLOR,
-      status: task.status || "Not Started",
+      status: getEffectiveTaskStatus(task),
       imageUrl: task.imageUrl || "",
       category: task.category || "",
       tagsText: (task.tags || []).join(", "),
@@ -209,12 +219,12 @@ function MyTasks() {
   // Status counts
   const totalCount = tasks.length;
   const notStartedCount = tasks.filter(
-    (t) => (t.status || "Not Started") === "Not Started",
+    (task) => getEffectiveTaskStatus(task) === "Not Started",
   ).length;
   const inProgressCount = tasks.filter(
-    (t) => t.status === "In Progress",
+    (task) => getEffectiveTaskStatus(task) === "In Progress",
   ).length;
-  const completedCount = tasks.filter((t) => t.status === "Completed").length;
+  const completedCount = tasks.filter((task) => getEffectiveTaskStatus(task) === "Completed").length;
   // Filter & Search logic for List View
   const filteredTasks = tasks.filter((task) => {
     const matchesSearch =
@@ -222,11 +232,20 @@ function MyTasks() {
       (task.description &&
         task.description.toLowerCase().includes(searchTerm.toLowerCase()));
 
-    const currentStatus = task.status || "Not Started";
+    const currentStatus = getEffectiveTaskStatus(task);
     const matchesStatus =
       filterStatus === "All" || currentStatus === filterStatus;
 
     return matchesSearch && matchesStatus;
+  }).sort((a, b) => {
+    const aCompleted = a.status === "Completed";
+    const bCompleted = b.status === "Completed";
+    if (aCompleted !== bCompleted) return aCompleted ? 1 : -1;
+    if (!aCompleted) return 0;
+
+    const aDate = a.dueDate || "9999-12-31";
+    const bDate = b.dueDate || "9999-12-31";
+    return aDate.localeCompare(bDate);
   });
 
   const getDueBadge = (dueDate, status) => {
@@ -295,24 +314,21 @@ function MyTasks() {
       <div className="tasks-grid">
         {loadingTasks && tasks.length === 0 ? (
           <div className="empty-state-card">
-            <h3>กำลังโหลดรายการงาน...</h3>
-            <p>กรุณารอสักครู่ ระบบกำลังดึงข้อมูลจาก Supabase</p>
+            <h3>{isEnglish ? "Loading tasks..." : "กำลังโหลดรายการงาน..."}</h3>
+            <p>{isEnglish ? "Please wait while your tasks load." : "กรุณารอสักครู่ ระบบกำลังดึงข้อมูลจาก Supabase"}</p>
           </div>
         ) : tasksError && tasks.length === 0 ? (
           <div className="empty-state-card">
-            <h3>โหลดรายการงานไม่สำเร็จ</h3>
-            <p>ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>
+            <h3>{isEnglish ? "Could not load tasks" : "โหลดรายการงานไม่สำเร็จ"}</h3>
+            <p>{isEnglish ? "Check your connection and try again." : "ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"}</p>
             <button className="empty-add-btn" onClick={() => fetchTasks().catch(() => {})}>
-              ลองโหลดอีกครั้ง
+              {isEnglish ? "Try again" : "ลองโหลดอีกครั้ง"}
             </button>
           </div>
         ) : filteredTasks.length === 0 ? (
           <div className="empty-state-card">
-            <h3>ไม่พบงานที่ตรงกับเงื่อนไข</h3>
-            <p>ลองปรับคำค้นหา หรือกดปุ่ม "+ สร้างงานใหม่" เพื่อสร้างรายการ</p>
-            <button className="empty-add-btn" onClick={handleOpenAddModal}>
-              + สร้างงานใหม่
-            </button>
+            <h3>{isEnglish ? "No matching tasks" : "ไม่พบงานที่ตรงกับเงื่อนไข"}</h3>
+            <p>{isEnglish ? 'Try adjusting your search, or use the "+ Add task" button above to create an item.' : 'ลองปรับคำค้นหา หรือกดปุ่ม "+ สร้างงานใหม่" เพื่อสร้างรายการ'}</p>
           </div>
         ) : (
           filteredTasks.map((task) => (
@@ -455,12 +471,12 @@ function MyTasks() {
               )}
               {task.checklist?.length > 0 && (
                 <div className="task-checklist-preview">
-                  <div className="task-checklist-progress">Checklist {task.checklist.filter((item) => item.done).length}/{task.checklist.length}</div>
+                  <div className="task-checklist-progress">{tr("รายการตรวจสอบ", "Checklist")} {task.checklist.filter((item) => item.done).length}/{task.checklist.length}</div>
                   {task.checklist.map((item, index) => (
                     <label className="task-checklist-item" key={`${index}-${item.text}`}>
                       <input type="checkbox" checked={Boolean(item.done)} onChange={async () => {
                         const checklist = task.checklist.map((entry, entryIndex) => entryIndex === index ? { ...entry, done: !entry.done } : entry);
-                        try { await updateTask(task.id, { checklist }); } catch (error) { showToast(error.message || "Could not update checklist", "error"); }
+                        try { await updateTask(task.id, { checklist }); } catch (error) { showToast(error.message || tr("อัปเดตรายการตรวจสอบไม่สำเร็จ", "Could not update checklist"), "error"); }
                       }} />
                       <span className={item.done ? "is-done" : ""}>{item.text}</span>
                     </label>
@@ -491,11 +507,11 @@ function MyTasks() {
         <div className="modal-backdrop" onClick={handleCloseModal}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>{editingTask ? "แก้ไขงาน" : "เพิ่มงานใหม่"}</h2>
+              <h2>{editingTask ? tr("แก้ไขงาน", "Edit task") : tr("เพิ่มงานใหม่", "Add new task")}</h2>
               <button
                 className="modal-close-btn"
                 onClick={handleCloseModal}
-                title="ปิด"
+                title={tr("ปิด", "Close")}
               >
                 ✕
               </button>
@@ -504,11 +520,11 @@ function MyTasks() {
             <form onSubmit={handleSubmit} className="task-form">
               <div className="form-group">
                 <label>
-                  ชื่องาน <span className="req">*</span>
+                  {tr("ชื่องาน", "Task title")} <span className="req">*</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น ตรวจเช็คข้อมูลประจำวัน"
+                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily data")}
                   value={formData.title}
                   onChange={(e) =>
                     setFormData({ ...formData, title: e.target.value })
@@ -520,10 +536,10 @@ function MyTasks() {
 
 
               <div className="form-group">
-                <label>รายละเอียด</label>
+                <label>{tr("รายละเอียด", "Description")}</label>
                 <textarea
                   rows="3"
-                  placeholder="รายละเอียดเพิ่มเติมของงานนี้..."
+                  placeholder={tr("รายละเอียดเพิ่มเติมของงานนี้...", "Add details about this task...")}
                   value={formData.description}
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
@@ -532,21 +548,21 @@ function MyTasks() {
               </div>
 
               <div className="form-group">
-                <label>แนบรูปภาพประกอบ</label>
+                <label>{tr("แนบรูปภาพประกอบ", "Attach an image")}</label>
                 {formData.imageUrl ? (
                   <div className="task-image-preview-box">
                     <TaskImage
                       src={formData.imageUrl}
-                      alt="Preview"
+                      alt={tr("ตัวอย่างรูปภาพ", "Image preview")}
                       className="preview-image"
                     />
                     <button
                       type="button"
                       className="remove-image-btn"
                       onClick={handleRemoveImage}
-                      title="ลบรูปภาพ"
+                      title={tr("ลบรูปภาพ", "Remove image")}
                     >
-                      ✕ ลบรูปภาพ
+                      ✕ {tr("ลบรูปภาพ", "Remove image")}
                     </button>
                   </div>
                 ) : (
@@ -572,14 +588,14 @@ function MyTasks() {
                       <circle cx="9" cy="9" r="2" />
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                     </svg>
-                    <span>คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)</span>
+                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, or WebP, up to 2 MB)")}</span>
                   </label>
                 )}
               </div>
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>วันที่เริ่ม (Start Date)</label>
+                  <label>{tr("วันที่เริ่ม", "Start date")}</label>
                   <input
                     type="date"
                     value={formData.startDate}
@@ -591,7 +607,7 @@ function MyTasks() {
                 </div>
 
                 <div className="form-group">
-                  <label>วันที่สิ้นสุด (Due Date)</label>
+                  <label>{tr("วันที่สิ้นสุด", "Due date")}</label>
                   <input
                     type="date"
                     value={formData.dueDate}
@@ -604,23 +620,21 @@ function MyTasks() {
               </div>
 
               <div className="form-group">
-                <label>สถานะ</label>
+                <label>{tr("สถานะ", "Status")}</label>
                 <select
                   value={formData.status}
                   onChange={(e) =>
                     setFormData({ ...formData, status: e.target.value })
                   }
                 >
-                  <option value="Not Started">
-                    Not Started (รอดำเนินการ)
-                  </option>
-                  <option value="In Progress">In Progress (กำลังทำ)</option>
-                  <option value="Completed">Completed (เสร็จสิ้น)</option>
+                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
+                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
+                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
                 </select>
               </div>
 
               <div className="form-group">
-                <label>เลือกสีงาน</label>
+                <label>{tr("เลือกสีงาน", "Choose a task color")}</label>
                 <div className="color-swatches">
                   {TASK_COLORS.map((c) => (
                     <button
@@ -644,7 +658,7 @@ function MyTasks() {
                   className="btn-cancel"
                   onClick={handleCloseModal}
                 >
-                  ยกเลิก
+                  {tr("ยกเลิก", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -652,10 +666,10 @@ function MyTasks() {
                   disabled={isSubmitting}
                 >
                   {isSubmitting
-                    ? "กำลังบันทึก..."
+                    ? tr("กำลังบันทึก...", "Saving...")
                     : editingTask
-                      ? "บันทึกการแก้ไข"
-                      : "สร้างงานใหม่"}
+                      ? tr("บันทึกการแก้ไข", "Save changes")
+                      : tr("สร้างงานใหม่", "Create task")}
                 </button>
               </div>
             </form>

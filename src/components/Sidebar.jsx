@@ -23,8 +23,8 @@ function Sidebar() {
   const settingsSection = searchParams.get("section") || "profile";
   const settingsCategories = [
     ["profile", "My Profile", "โปรไฟล์"],
-    ["appearance", "Appearance", "รูปลักษณ์"],
-    ["preferences", "Preferences", "การตั้งค่า"],
+    ["appearance", "Appearance", "ธีม"],
+    ["preferences", "Preferences", "การใช้งาน"],
     ["notifications", "Notifications", "การแจ้งเตือน"],
     ["security", "Security", "ความปลอดภัย"],
     ["data", "Data & Account", "ข้อมูลและบัญชี"],
@@ -64,7 +64,7 @@ function Sidebar() {
     if (loggingOut) return;
     showConfirm({
       title: isEnglish ? "Sign out" : "ออกจากระบบ",
-      message: isEnglish ? "Are you sure you want to sign out of FocusFlow?" : "คุณแน่ใจหรือไม่ว่าต้องการออกจากระบบ FocusFlow?",
+      message: isEnglish ? "Are you sure you want to sign out of FocusFlow?" : "คุณแน่ใจหรือไม่ว่าต้องการSign out FocusFlow?",
       confirmText: isEnglish ? "Sign out" : "ออกจากระบบ",
       cancelText: isEnglish ? "Cancel" : "ยกเลิก",
       type: "danger",
@@ -74,7 +74,7 @@ function Sidebar() {
           const { error } = await supabase.auth.signOut();
           if (error) {
             showToast(
-              "เกิดข้อผิดพลาดในการออกจากระบบ: " + error.message,
+              "เกิดข้อผิดพลาดในการSign out: " + error.message,
               "error",
             );
             return;
@@ -195,11 +195,8 @@ function Sidebar() {
       ),
     },
   ];
-  const orderedNavItems = [...navItems].sort((a, b) => {
-    if (a.to === "/settings") return 1;
-    if (b.to === "/settings") return -1;
-    return 0;
-  });
+  // Settings is available from the account popover, not the primary navigation.
+  const orderedNavItems = navItems.filter((item) => item.to !== "/settings");
 
   return (
     <aside className="app-sidebar">
@@ -285,7 +282,7 @@ function Sidebar() {
             <span className="avatar-online-dot" />
           </div>
           <div className="user-info">
-            <span className="user-name">{user.name || "ผู้ใช้งาน"}</span>
+            <span className="user-name">{user.name || "User"}</span>
             <span className="user-email">{user.email || ""}</span>
           </div>
         </button>
@@ -293,11 +290,10 @@ function Sidebar() {
         {accountMenuOpen && <div className="account-menu-popover" role="menu" aria-label={isEnglish ? "Account menu" : "เมนูบัญชี"}>
           <div className="account-menu-heading">
             <div className="account-menu-avatar"><UserAvatar src={user.avatarUrl} name={user.name} email={user.email} alt="" /></div>
-            <div className="account-menu-identity"><strong>{user.name || (isEnglish ? "Your account" : "บัญชีของคุณ")}</strong><span>{user.email || ""}</span></div>
+            <div className="account-menu-identity"><strong>{user.name || (isEnglish ? "Your account" : "Your account")}</strong><span>{user.email || ""}</span></div>
           </div>
           <div className="account-menu-divider" />
-          <button type="button" role="menuitem" onClick={() => { setAccountMenuOpen(false); navigate("/settings?section=profile"); }}><span aria-hidden="true">♙</span>{isEnglish ? "Profile" : "โปรไฟล์"}</button>
-          <button type="button" role="menuitem" onClick={() => { setAccountMenuOpen(false); navigate(`/settings?section=${settingsSection}`); }}><span aria-hidden="true">⚙</span>{isEnglish ? "Settings" : "การตั้งค่า"}</button>
+          <button type="button" role="menuitem" onClick={() => { setAccountMenuOpen(false); navigate("/settings?section=profile", { state: { backgroundLocation: location } }); }}><span aria-hidden="true">⚙</span>{isEnglish ? "Settings" : "การตั้งค่า"}</button>
           <div className="account-menu-divider" />
           <button type="button" role="menuitem" className="account-menu-signout" disabled={loggingOut} onClick={handleLogout}><span aria-hidden="true">⇥</span>{loggingOut ? (isEnglish ? "Signing out..." : "กำลังออกจากระบบ...") : (isEnglish ? "Sign out" : "ออกจากระบบ")}</button>
         </div>}

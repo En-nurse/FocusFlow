@@ -38,6 +38,7 @@ function Workspace() {
     () => workspaces.find((workspace) => workspace.id === selectedId) || null,
     [workspaces, selectedId],
   );
+  const canManageSharedTasks = ["owner", "admin"].includes(selectedWorkspace?.role);
   const sharedTasks = useMemo(
     () => tasks.filter((task) => task.workspaceId === selectedId),
     [tasks, selectedId],
@@ -83,7 +84,7 @@ function Workspace() {
         return items.some((workspace) => workspace.id === targetId) ? targetId : items[0]?.id || "";
       });
     } catch (error) {
-      setLoadError(error.message || t("โหลด Workspace ไม่สำเร็จ", "Could not load workspaces"));
+      setLoadError(error.message || t("โหลด พื้นที่ทำงาน ไม่สำเร็จ", "Could not load workspaces"));
     } finally {
       setLoading(false);
     }
@@ -119,9 +120,9 @@ function Workspace() {
       setWorkspaceName("");
       await loadWorkspaces(data);
       await fetchTasks();
-      showToast(t("สร้าง Workspace แล้ว", "Workspace created"), "success");
+      showToast(t("สร้าง พื้นที่ทำงาน แล้ว", "Workspace created"), "success");
     } catch (error) {
-      showToast(error.message || t("สร้าง Workspace ไม่สำเร็จ", "Could not create workspace"), "error");
+      showToast(error.message || t("สร้าง พื้นที่ทำงาน ไม่สำเร็จ", "Could not create workspace"), "error");
     } finally {
       setSavingWorkspace(false);
     }
@@ -129,7 +130,7 @@ function Workspace() {
 
   const handleCreateSharedTask = async (event) => {
     event.preventDefault();
-    if (!selectedId || creatingTask) return;
+    if (!selectedId || !canManageSharedTasks || creatingTask) return;
     if (sharedTaskStartDate > sharedTaskDueDate) {
       showToast(t("วันเริ่มงานต้องไม่อยู่หลังวันครบกำหนด", "Start date must be on or before the due date"), "error");
       return;
@@ -149,7 +150,7 @@ function Workspace() {
       setSharedTaskStartDate(todayStr);
       setSharedTaskDueDate(todayStr);
       setSharedTaskAssignee("");
-      showToast(t("สร้างงานใน Workspace แล้ว", "Workspace task created"), "success");
+      showToast(t("สร้างงานใน พื้นที่ทำงาน แล้ว", "Workspace task created"), "success");
     } catch (error) {
       showToast(error.message || t("สร้างงานไม่สำเร็จ", "Could not create task"), "error");
     } finally {
@@ -239,34 +240,34 @@ function Workspace() {
       <header className="workspace-header">
         <span className="workspace-eyebrow">{t("ทำงานร่วมกัน", "COLLABORATION")}</span>
         <div className="workspace-header-row">
-          <div><h1>{t("ทีมและ Workspace", "Teams & Workspaces")}</h1><p>{t("จัดการสมาชิก เชิญทีม และทำงานร่วมกันในพื้นที่เดียว", "Manage members, invite teammates, and work together in one shared space")}</p></div>
-          {!loading && workspaces.length > 0 && <button type="button" className="workspace-secondary-button" onClick={() => setCreateWorkspaceOpen((open) => !open)}>{createWorkspaceOpen ? t("ปิด", "Close") : t("＋ Workspace ใหม่", "＋ New workspace")}</button>}
+          <div><h1>{t("ทีมและ พื้นที่ทำงาน", "Teams & Workspaces")}</h1><p>{t("จัดการสมาชิก เชิญทีม และทำงานร่วมกันในพื้นที่เดียว", "Manage members, invite teammates, and work together in one shared space")}</p></div>
+          {!loading && workspaces.length > 0 && <button type="button" className="workspace-secondary-button" onClick={() => setCreateWorkspaceOpen((open) => !open)}>{createWorkspaceOpen ? t("ปิด", "Close") : t("＋ พื้นที่ทำงาน ใหม่", "＋ New workspace")}</button>}
         </div>
       </header>
 
       {loadError && <div className="workspace-error" role="alert">{loadError}</div>}
-      {loading ? <div className="workspace-loading" role="status">{t("กำลังโหลด Workspace...", "Loading workspaces...")}</div> : (
+      {loading ? <div className="workspace-loading" role="status">{t("กำลังโหลด พื้นที่ทำงาน...", "Loading workspaces...")}</div> : (
         <div className={`workspace-grid ${workspaces.length > 0 && !createWorkspaceOpen ? "has-workspaces" : ""}`}>
           {(!workspaces.length || createWorkspaceOpen) && <section className="workspace-card workspace-create-card">
             <div className="workspace-card-icon" aria-hidden="true">＋</div>
             <div>
-              <h2>{t("สร้าง Workspace", "Create a workspace")}</h2>
-              <p>{t("เริ่มพื้นที่ทำงานร่วมกันใหม่ คุณจะเป็นเจ้าของ Workspace นี้", "Start a shared space. You will be its owner.")}</p>
+              <h2>{t("สร้าง พื้นที่ทำงาน", "Create a workspace")}</h2>
+              <p>{t("เริ่มพื้นที่ทำงานร่วมกันใหม่ คุณจะเป็นเจ้าของ พื้นที่ทำงาน นี้", "Start a shared space. You will be its owner.")}</p>
             </div>
             <form className="workspace-create-form" onSubmit={handleCreateWorkspace}>
-              <label htmlFor="workspace-name">{t("ชื่อ Workspace", "Workspace name")}</label>
+              <label htmlFor="workspace-name">{t("ชื่อ พื้นที่ทำงาน", "Workspace name")}</label>
               <input id="workspace-name" value={workspaceName} maxLength={80} minLength={2} required onChange={(event) => setWorkspaceName(event.target.value)} placeholder={t("เช่น ทีมออกแบบ", "e.g. Design team")} />
-              <button className="workspace-primary-button" type="submit" disabled={savingWorkspace}>{savingWorkspace ? t("กำลังสร้าง...", "Creating...") : t("สร้าง Workspace", "Create workspace")}</button>
+              <button className="workspace-primary-button" type="submit" disabled={savingWorkspace}>{savingWorkspace ? t("กำลังสร้าง...", "Creating...") : t("สร้าง พื้นที่ทำงาน", "Create workspace")}</button>
             </form>
           </section>}
 
           <section className="workspace-card workspace-members-card">
             <div className="workspace-section-head">
-              <div className="workspace-team-title"><h2>{t("สมาชิกในทีม", "Team members")} <span>{members.length}</span></h2><p>{t("เลือก Workspace เพื่อดูสมาชิกและจัดการคำเชิญ", "Select a workspace to view members and manage invitations")}</p></div>
-              {workspaces.length > 0 && <select value={selectedId} onChange={(event) => { setSelectedId(event.target.value); setInviteUrl(""); }} aria-label={t("เลือก Workspace", "Select workspace")}>{workspaces.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select>}
+              <div className="workspace-team-title"><h2>{t("สมาชิกในทีม", "Team members")} <span>{members.length}</span></h2><p>{t("เลือก พื้นที่ทำงาน เพื่อดูสมาชิกและจัดการคำเชิญ", "Select a workspace to view members and manage invitations")}</p></div>
+              {workspaces.length > 0 && <select value={selectedId} onChange={(event) => { setSelectedId(event.target.value); setInviteUrl(""); }} aria-label={t("เลือก พื้นที่ทำงาน", "Select workspace")}>{workspaces.map((workspace) => <option key={workspace.id} value={workspace.id}>{workspace.name}</option>)}</select>}
             </div>
 
-            {!workspaces.length ? <div className="workspace-empty-state">{t("ยังไม่มี Workspace สร้าง Workspace แรกของคุณเพื่อเริ่มเชิญสมาชิก", "No workspaces yet. Create your first workspace to start inviting people.")}</div> : (
+            {!workspaces.length ? <div className="workspace-empty-state">{t("ยังไม่มี พื้นที่ทำงาน สร้าง พื้นที่ทำงาน แรกของคุณเพื่อเริ่มเชิญสมาชิก", "No workspaces yet. Create your first workspace to start inviting people.")}</div> : (
               <>
                 <div className="workspace-member-list">
                   {members.map((member) => <div className="workspace-member" key={member.user_id}>
@@ -300,7 +301,7 @@ function Workspace() {
                       <button className="workspace-secondary-button" type="submit" disabled={addingMember}>{addingMember ? t("กำลังเพิ่ม...", "Adding...") : t("เพิ่มสมาชิก", "Add member")}</button>
                     </div>
                   </form>
-                </> : <p className="workspace-member-note">{t("เฉพาะเจ้าของ Workspace เท่านั้นที่สร้างลิงก์เชิญได้ในเวอร์ชันนี้", "Only workspace owners can create invite links in this version")}</p>}
+                </> : <p className="workspace-member-note">{t("เฉพาะเจ้าของ พื้นที่ทำงาน เท่านั้นที่สร้างลิงก์เชิญได้ในเวอร์ชันนี้", "Only workspace owners can create invite links in this version")}</p>}
               </>
             )}
           </section>
@@ -309,10 +310,10 @@ function Workspace() {
 
       {!loading && selectedWorkspace && <section className="workspace-card workspace-tasks-card">
         <div className="workspace-section-head">
-          <div><h2>{t("งานของ Workspace", "Workspace tasks")}</h2><p>{t("งานและความคิดเห็นที่สมาชิกในทีมมองเห็นร่วมกัน", "Tasks and comments shared with workspace members")}</p></div>
+          <div><h2>{t("งานของ พื้นที่ทำงาน", "Workspace tasks")}</h2></div>
           <span className="workspace-task-count">{sharedTasks.length}</span>
         </div>
-        <form className="workspace-task-form" onSubmit={handleCreateSharedTask}>
+        {canManageSharedTasks && <form className="workspace-task-form" onSubmit={handleCreateSharedTask}>
           <label htmlFor="shared-task-title">{t("ชื่องาน", "Task title")}</label>
           <input id="shared-task-title" value={sharedTaskTitle} maxLength={160} required onChange={(event) => setSharedTaskTitle(event.target.value)} placeholder={t("ชื่องานที่ต้องทำร่วมกัน", "A task for your team")} />
           <textarea value={sharedTaskDescription} maxLength={4000} rows={2} onChange={(event) => setSharedTaskDescription(event.target.value)} placeholder={t("รายละเอียดเพิ่มเติม (ไม่บังคับ)", "Additional details (optional)")} />
@@ -334,17 +335,23 @@ function Workspace() {
             </label>
             <button className="workspace-primary-button" type="submit" disabled={creatingTask}>{creatingTask ? t("กำลังสร้าง...", "Creating...") : t("เพิ่มงาน", "Add task")}</button>
           </div>
-        </form>
+        </form>}
         <div className="workspace-task-list">
           {loadingTasks && <p className="workspace-task-empty">{t("กำลังโหลดงาน...", "Loading tasks...")}</p>}
-          {!loadingTasks && !sharedTasks.length && <p className="workspace-task-empty">{t("ยังไม่มีงานใน Workspace นี้", "No tasks in this workspace yet")}</p>}
+          {!loadingTasks && !sharedTasks.length && <p className="workspace-task-empty">{t("ยังไม่มีงานใน พื้นที่ทำงาน นี้", "No tasks in this workspace yet")}</p>}
           {sharedTasks.map((task) => {
             const assignee = members.find((member) => member.user_id === task.assignedTo);
             return <article className="workspace-task" key={task.id}>
               <div className="workspace-task-topline">
-                <button type="button" className={`workspace-task-check ${task.status === "Completed" ? "is-complete" : ""}`} aria-label={task.status === "Completed" ? t("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete") : t("ทำเครื่องหมายว่าเสร็จ", "Mark as completed")} onClick={() => toggleTaskStatus(task)}>{task.status === "Completed" ? "✓" : ""}</button>
+                <button type="button" className={`workspace-task-check ${task.status === "Completed" ? "is-complete" : ""}`} aria-label={task.status === "Completed" ? t("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete") : t("ทำเครื่องหมายว่าเสร็จ", "Mark as completed")} onClick={() => toggleTaskStatus(task)}>
+                  {task.status === "Completed" && (
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  )}
+                </button>
                 <div className="workspace-task-copy"><h3 className={task.status === "Completed" ? "is-complete" : ""}>{task.title}</h3>{task.description && <p>{task.description}</p>}</div>
-                <select value={task.assignedTo || ""} onChange={(event) => changeAssignee(task, event.target.value)} aria-label={t(`ผู้รับผิดชอบของ ${task.title}`, `Assignee for ${task.title}`)}>
+                <select value={task.assignedTo || ""} disabled={!canManageSharedTasks} onChange={(event) => changeAssignee(task, event.target.value)} aria-label={t(`ผู้รับผิดชอบของ ${task.title}`, `Assignee for ${task.title}`)}>
                   <option value="">{t("ยังไม่มอบหมาย", "Unassigned")}</option>
                   {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name}</option>)}
                 </select>

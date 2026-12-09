@@ -1,8 +1,9 @@
 .dashboard-page {
   padding: 32px 36px;
-  max-width: 1360px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 /* Topbar */
@@ -1162,3 +1163,7 @@
     grid-column: auto;
   }
 }
+
+@media (min-width: 641px) and (max-width: 900px) { .dashboard-page { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 640px) { .dashboard-page { padding-left: 16px; padding-right: 16px; } }
+

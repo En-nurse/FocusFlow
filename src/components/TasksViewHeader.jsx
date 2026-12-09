@@ -1,14 +1,18 @@
 import { Link } from "react-router-dom";
+import { useSettings } from "../context/useSettings";
 import "./TasksViewHeader.css";
 
 // ส่วนหัวที่ใช้ร่วมกันระหว่างมุมมอง List และ Board ของหน้า My Tasks
 export default function TasksViewHeader({ view, onAdd }) {
+  const { settings } = useSettings();
+  const isEnglish = settings.language === "en";
+  const tr = (thai, english) => (isEnglish ? english : thai);
   return (
     <div className="tv-header">
       <div>
-        <div className="tv-tag">TASK MANAGEMENT</div>
-        <h1 className="tv-title">My Tasks</h1>
-        <p className="tv-desc">จัดการรายการงานและกำหนดส่งอย่างมืออาชีพ</p>
+        <div className="tv-tag">{tr("จัดการงาน", "TASK MANAGEMENT")}</div>
+        <h1 className="tv-title">{tr("งานของฉัน", "My Tasks")}</h1>
+        <p className="tv-desc">{tr("จัดการรายการงานและกำหนดส่งอย่างมืออาชีพ", "Manage tasks and deadlines with ease")}</p>
       </div>
 
       <div className="tv-actions">
@@ -16,7 +20,7 @@ export default function TasksViewHeader({ view, onAdd }) {
           <Link
             to="/tasks?view=list"
             className={`tv-switch-btn ${view === "list" ? "active" : ""}`}
-            title="มุมมองรายการ"
+            title={tr("มุมมองรายการ", "List view")}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="8" x2="21" y1="6" y2="6" />
@@ -26,19 +30,19 @@ export default function TasksViewHeader({ view, onAdd }) {
               <line x1="3" x2="3.01" y1="12" y2="12" />
               <line x1="3" x2="3.01" y1="18" y2="18" />
             </svg>
-            <span>List</span>
+            <span>{tr("รายการ", "List")}</span>
           </Link>
           <Link
             to="/tasks?view=board"
             className={`tv-switch-btn ${view === "board" ? "active" : ""}`}
-            title="มุมมองบอร์ดคัมบัง"
+            title={tr("มุมมองบอร์ด Kanban", "Kanban board view")}
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect width="6" height="18" x="3" y="3" rx="1.5" />
               <rect width="6" height="12" x="11" y="3" rx="1.5" />
               <rect width="6" height="8" x="19" y="3" rx="1.5" />
             </svg>
-            <span>Board</span>
+            <span>{tr("บอร์ด", "Board")}</span>
           </Link>
         </div>
 
@@ -47,7 +51,7 @@ export default function TasksViewHeader({ view, onAdd }) {
             <path d="M5 12h14" />
             <path d="M12 5v14" />
           </svg>
-          <span>เพิ่มงานใหม่</span>
+          <span>{tr("เพิ่มงานใหม่", "Add new task")}</span>
         </button>
       </div>
     </div>
@@ -56,6 +60,8 @@ export default function TasksViewHeader({ view, onAdd }) {
 
 // แถบค้นหาที่ใช้ร่วมกัน (children = ตัวกรองเพิ่มเติมทางขวา)
 export function TasksSearchBar({ value, onChange, children }) {
+  const { settings } = useSettings();
+  const isEnglish = settings.language === "en";
   return (
     <div className="tv-toolbar">
       <div className="tv-search">
@@ -65,7 +71,7 @@ export function TasksSearchBar({ value, onChange, children }) {
         </svg>
         <input
           type="text"
-          placeholder="ค้นหางานตามชื่อหรือรายละเอียด..."
+          placeholder={isEnglish ? "Search tasks by title or description..." : "ค้นหางานจากชื่อหรือรายละเอียด..."}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -74,7 +80,7 @@ export function TasksSearchBar({ value, onChange, children }) {
             type="button"
             className="tv-clear-search"
             onClick={() => onChange("")}
-            title="ล้างการค้นหา"
+            title={isEnglish ? "Clear search" : "ล้างคำค้นหา"}
           >
             ✕
           </button>

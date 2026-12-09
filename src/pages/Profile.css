@@ -1,8 +1,8 @@
 .profile-page {
   padding: 32px 36px;
-  max-width: 1200px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
   box-sizing: border-box;
 }
 
@@ -489,3 +489,7 @@
     width: 100%;
   }
 }
+
+@media (min-width: 641px) and (max-width: 900px) { .profile-page { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 640px) { .profile-page { padding-left: 16px; padding-right: 16px; } }
+

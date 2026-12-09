@@ -1,8 +1,8 @@
 .tasks-page {
   padding: 32px 36px;
-  max-width: 1560px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
   box-sizing: border-box;
 }
 
@@ -214,8 +214,9 @@
 }
 
 .task-card.is-completed {
-  opacity: 0.75;
+  opacity: 1;
   border-left-color: #10b981;
+  background-color: rgba(16, 185, 129, 0.035);
 }
 
 .task-card.is-completed .task-card-title {
@@ -386,7 +387,7 @@
 
 .task-card-title.done {
   text-decoration: line-through;
-  color: #64748b;
+  color: #a7b5c8;
 }
 
 .task-card-desc {
@@ -881,3 +882,7 @@
   color: #94a3b8;
   text-align: center;
 }
+
+@media (min-width: 641px) and (max-width: 900px) { .tasks-page { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 640px) { .tasks-page { padding-left: 16px; padding-right: 16px; } }
+

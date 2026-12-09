@@ -1,4 +1,4 @@
-.workspace-page { width: 100%; max-width: 1320px; margin: 0 auto; padding: 28px clamp(18px, 3vw, 42px) 42px; box-sizing: border-box; }
+.workspace-page { width: 100%; max-width: none; margin: 0; padding: 32px 36px 42px; box-sizing: border-box; }
 .workspace-header { margin-bottom: 24px; }
 .workspace-header-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .workspace-eyebrow { color: #38bdf8; font-size: 10px; font-weight: 750; letter-spacing: .12em; }
@@ -74,7 +74,7 @@
 .workspace-task-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .workspace-task { min-width: 0; padding: 14px; border: 1px solid rgba(148,163,184,.13); border-radius: 11px; background: rgba(255,255,255,.02); }
 .workspace-task-topline { display: grid; grid-template-columns: 22px minmax(0,1fr) minmax(150px,220px); align-items: center; gap: 11px; }
-.workspace-task-check { width: 20px; height: 20px; padding: 0; border: 1px solid #64748b; border-radius: 6px; background: transparent; color: white; cursor: pointer; }
+.workspace-task-check { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid #64748b; border-radius: 50%; background: transparent; color: white; cursor: pointer; line-height: 0; }
 .workspace-task-check.is-complete { border-color: var(--accent-color); background: var(--accent-color); }
 .workspace-task-copy { min-width: 0; }
 .workspace-task-copy h3 { margin: 0; overflow-wrap: anywhere; color: #f1f5f9; font-size: 13px; }
@@ -106,7 +106,7 @@
 [data-theme="light"] .task-comment { background: #f1f5f9; }
 @media (max-width: 900px) { .workspace-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 540px) {
-  .workspace-page { padding: 22px 14px 30px; }
+  .workspace-page { padding: 22px 16px 30px; }
   .workspace-header-row { align-items: flex-start; flex-direction: column; }
   .workspace-card { padding: 16px 14px; }
   .workspace-section-head { flex-direction: column; }
@@ -121,3 +121,7 @@
   .task-comment-form { align-items: stretch; flex-direction: column; }
   .task-comment-form button { align-self: flex-end; }
 }
+
+@media (min-width: 641px) and (max-width: 900px) { .workspace-page { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 640px) { .workspace-page { padding-left: 16px; padding-right: 16px; } }
+

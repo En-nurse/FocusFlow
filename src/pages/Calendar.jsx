@@ -4,27 +4,41 @@ import { useToast } from "../context/useToast";
 import { TASK_COLORS, DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import TaskImage from "../components/TaskImage";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
-import { formatDisplayDate, useLocalDateString } from "../lib/date";
+import { useLocalDateString } from "../lib/date";
 import { getCalendarWeekStartPreference } from "../lib/preferences";
+import { useSettings } from "../context/useSettings";
 import "./Calendar.css";
 import "../styles/task-modal.css";
 
 const monthNames = [
-  "มกราคม",
-  "กุมภาพันธ์",
-  "มีนาคม",
-  "เมษายน",
-  "พฤษภาคม",
-  "มิถุนายน",
-  "กรกฎาคม",
-  "สิงหาคม",
-  "กันยายน",
-  "ตุลาคม",
-  "พฤศจิกายน",
-  "ธันวาคม",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
+const thaiMonthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 
-const sundayFirstDays = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const sundayFirstDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const thaiSundayFirstDays = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+
+const formatCalendarDate = (dateString, language) => {
+  if (!dateString) return "";
+  const date = new Date(`${dateString}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return dateString;
+  return date.toLocaleDateString(language === "th" ? "th-TH" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
 
 const getTaskDateRange = (task) => {
   if (!task) return { actualStart: "", actualEnd: "" };
@@ -32,7 +46,7 @@ const getTaskDateRange = (task) => {
   let start = task.startDate;
   let end = task.dueDate;
 
-  // ใช้วันที่เริ่มที่ผู้ใช้กำหนดเสมอ หากไม่มีจึงใช้วันที่สร้างงานแทน
+  // Prefer the user-defined start date, falling back to the creation date.
   if (!start) {
     start = created && end && created <= end ? created : end || created || "";
   }
@@ -50,14 +64,18 @@ const getTaskDateRange = (task) => {
 };
 
 function Calendar() {
+  const { settings } = useSettings();
+  const isEnglish = settings.language === "en";
+  const tr = (thai, english) => (isEnglish ? english : thai);
   const { tasks, addTask, updateTask, updateTaskStatus, deleteTask, loadingTasks, tasksError, fetchTasks } = useTasks();
   const { showToast, showConfirm } = useToast();
 
   const todayStr = useLocalDateString();
   const weekStartsOnMonday = getCalendarWeekStartPreference() === "monday";
+  const baseDays = isEnglish ? sundayFirstDays : thaiSundayFirstDays;
   const calendarDays = weekStartsOnMonday
-    ? [...sundayFirstDays.slice(1), sundayFirstDays[0]]
-    : sundayFirstDays;
+    ? [...baseDays.slice(1), baseDays[0]]
+    : baseDays;
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDateStr, setSelectedDateStr] = useState(todayStr);
   const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
@@ -110,12 +128,12 @@ function Calendar() {
     if (!file) return;
 
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      showToast("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG และ WebP เท่านั้น", "error");
+      showToast(tr("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG และ WebP เท่านั้น", "Only JPG, PNG, and WebP image files are supported"), "error");
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      showToast("ขนาดไฟล์รูปภาพต้องไม่เกิน 2MB", "error");
+      showToast(tr("ขนาดไฟล์รูปภาพต้องไม่เกิน 2MB", "Image files must be 2MB or smaller"), "error");
       return;
     }
 
@@ -126,7 +144,7 @@ function Calendar() {
     setAddImageFile(file);
     const localUrl = URL.createObjectURL(file);
     setAddFormData((prev) => ({ ...prev, imageUrl: localUrl }));
-    showToast("เลือกรูปภาพเรียบร้อย", "info");
+    showToast(tr("เลือกรูปภาพเรียบร้อย", "Image selected"), "info");
   };
 
   const handleAddRemoveImage = () => {
@@ -142,12 +160,12 @@ function Calendar() {
     if (!file) return;
 
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      showToast("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG และ WebP เท่านั้น", "error");
+      showToast(tr("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG และ WebP เท่านั้น", "Only JPG, PNG, and WebP image files are supported"), "error");
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      showToast("ขนาดไฟล์รูปภาพต้องไม่เกิน 2MB", "error");
+      showToast(tr("ขนาดไฟล์รูปภาพต้องไม่เกิน 2MB", "Image files must be 2MB or smaller"), "error");
       return;
     }
 
@@ -158,7 +176,7 @@ function Calendar() {
     setEditImageFile(file);
     const localUrl = URL.createObjectURL(file);
     setEditImageUrl(localUrl);
-    showToast("เลือกรูปภาพเรียบร้อย", "info");
+    showToast(tr("เลือกรูปภาพเรียบร้อย", "Image selected"), "info");
   };
 
   const handleEditRemoveImage = () => {
@@ -210,7 +228,7 @@ function Calendar() {
     const dueDate = addFormData.dueDate || startDate;
 
     if (startDate > dueDate) {
-      showToast("วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด", "error");
+      showToast(tr("วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด", "The start date must be on or before the due date"), "error");
       return;
     }
 
@@ -234,14 +252,14 @@ function Calendar() {
 
       await addTask(payload);
 
-      showToast(`สร้างงานใหม่ "${addFormData.title.trim()}" สำเร็จ`, 'success');
+      showToast(tr(`สร้างงานใหม่ "${addFormData.title.trim()}" สำเร็จ`, `Task "${addFormData.title.trim()}" created`), 'success');
       if (addFormData.imageUrl && addFormData.imageUrl.startsWith("blob:")) {
         URL.revokeObjectURL(addFormData.imageUrl);
       }
       setAddImageFile(null);
       setIsAddModalOpen(false);
     } catch (error) {
-      showToast(error.message || 'เกิดข้อผิดพลาดในการสร้างงาน', 'error');
+      showToast(error.message || tr('เกิดข้อผิดพลาดในการสร้างงาน', 'Could not create the task'), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -249,17 +267,17 @@ function Calendar() {
 
   const handleDeleteTask = (id, title) => {
     showConfirm({
-      title: 'ยืนยันการลบงาน',
-      message: `คุณแน่ใจหรือไม่ว่าต้องการลบงาน "${title}" จากปฏิทิน?`,
-      confirmText: 'ยืนยันการลบ',
-      cancelText: 'ยกเลิก',
+      title: tr('ยืนยันการลบงาน', 'Delete task?'),
+      message: tr(`คุณแน่ใจหรือไม่ว่าต้องการลบงาน "${title}" จากปฏิทิน?`, `Are you sure you want to delete "${title}" from the calendar?`),
+      confirmText: tr('ยืนยันการลบ', 'Delete task'),
+      cancelText: tr('ยกเลิก', 'Cancel'),
       type: 'danger',
       onConfirm: async () => {
         try {
           await deleteTask(id);
-          showToast(`ลบงาน "${title}" เรียบร้อยแล้ว`, 'info');
+          showToast(tr(`ลบงาน "${title}" เรียบร้อยแล้ว`, `Task "${title}" deleted`), 'info');
         } catch (error) {
-          showToast(error.message || 'เกิดข้อผิดพลาดในการลบงาน', 'error');
+          showToast(error.message || tr('เกิดข้อผิดพลาดในการลบงาน', 'Could not delete the task'), 'error');
         }
       },
     });
@@ -307,14 +325,14 @@ function Calendar() {
 
       await updateTask(editingTask.id, payload);
 
-      showToast(`บันทึกการแก้ไข "${editTitle.trim()}" สำเร็จ`, 'info');
+      showToast(tr(`บันทึกการแก้ไข "${editTitle.trim()}" สำเร็จ`, `Changes to "${editTitle.trim()}" saved`), 'info');
       if (editImageUrl && editImageUrl.startsWith("blob:")) {
         URL.revokeObjectURL(editImageUrl);
       }
       setEditImageFile(null);
       setEditingTask(null);
     } catch (error) {
-      showToast(error.message || 'เกิดข้อผิดพลาดในการบันทึกการแก้ไข', 'error');
+      showToast(error.message || tr('เกิดข้อผิดพลาดในการบันทึกการแก้ไข', 'Could not save changes'), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -326,12 +344,12 @@ function Calendar() {
     try {
       await updateTaskStatus(task.id, nextStatus);
       if (!isCompleted) {
-        showToast(`ทำงาน "${task.title}" เสร็จสิ้นแล้ว`, "celebrate");
+        showToast(tr(`ทำงาน "${task.title}" เสร็จสิ้นแล้ว`, `Task "${task.title}" completed`), "celebrate");
       } else {
-        showToast(`สลับสถานะ "${task.title}" กลับเป็นกำลังทำ`, "info");
+        showToast(tr(`สลับสถานะ "${task.title}" กลับเป็นกำลังทำ`, `Task "${task.title}" moved back to in progress`), "info");
       }
     } catch (error) {
-      showToast(error.message || 'เกิดข้อผิดพลาดในการเปลี่ยนสถานะ', "error");
+      showToast(error.message || tr('เกิดข้อผิดพลาดในการเปลี่ยนสถานะ', 'Could not update the task status'), "error");
     }
   };
 
@@ -372,7 +390,7 @@ function Calendar() {
             {dayTasks.length > 0 && (
               <span
                 className="cell-task-counter"
-                title={`${dayTasks.length} งานในวันนี้`}
+                title={tr(`${dayTasks.length} งานในวันนี้`, `${dayTasks.length} tasks today`)}
               >
                 {dayTasks.length}
               </span>
@@ -394,7 +412,7 @@ function Calendar() {
                     borderLeftColor: t.color || DEFAULT_TASK_COLOR,
                     backgroundColor: t.color ? `${t.color}22` : undefined,
                   }}
-                  title={`${t.title} (${actualStart === actualEnd ? actualStart : `${actualStart} ถึง ${actualEnd}`}) - ${t.status || "Not Started"}`}
+                  title={`${t.title} (${actualStart === actualEnd ? actualStart : `${actualStart} ${tr("ถึง", "to")} ${actualEnd}`}) - ${tr(({ "Not Started": "รอดำเนินการ", "In Progress": "กำลังทำ", Completed: "เสร็จสิ้น" })[t.status || "Not Started"] || t.status, t.status || "Not Started")}`}
                 >
                   <span
                     className="pill-dot"
@@ -409,85 +427,82 @@ function Calendar() {
             })}
 
             {hiddenCount > 0 && (
-              <div className="cell-more-badge">+{hiddenCount} งานเพิ่มเติม</div>
+              <div className="cell-more-badge">+{hiddenCount} {tr("งานเพิ่มเติม", "more")}</div>
             )}
           </div>
         </div>,
       );
     }
     return cells;
-  }, [firstDayIndex, totalDays, year, month, tasks, selectedDateStr, todayStr]);
+  }, [firstDayIndex, totalDays, year, month, tasks, selectedDateStr, todayStr, isEnglish]);
 
   return (
     <div className="calendar-page">
       {/* Top Header */}
       <div className="calendar-header">
         <div>
-          <div className="calendar-tag">CALENDAR</div>
-          <h1 className="page-title">Calendar</h1>
-          <p className="page-desc">
-            ปฏิทินงาน ติดตามกำหนดส่งและแผนงานประจำวัน
-          </p>
+          <div className="calendar-tag">{tr("ปฏิทิน", "CALENDAR")}</div>
+          <h1 className="page-title">{tr("ปฏิทิน", "Calendar")}</h1>
+          <p className="page-desc">{tr("ปฏิทินงาน ติดตามกำหนดส่งและแผนงานประจำวัน", "Track deadlines and plan your daily work")}</p>
         </div>
 
-        {/* Controls: Month Navigation */}
-        <div className="calendar-top-actions">
-          {/* Month Navigation */}
-          <div className="calendar-nav-controls">
-            <button
-              className="nav-btn"
-              onClick={handlePrevMonth}
-              title="เดือนก่อนหน้า"
-              aria-label="เดือนก่อนหน้า"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </button>
-            <span className="current-month-display">
-              {monthNames[month]} {year + 543}
-            </span>
-            <button
-              className="nav-btn"
-              onClick={handleNextMonth}
-              title="เดือนถัดไป"
-              aria-label="เดือนถัดไป"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-            <button className="today-btn" onClick={handleToday}>
-              วันนี้
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* Calendar Layout */}
       <div className="calendar-layout">
           {/* Calendar Grid Card */}
           <div className="calendar-grid-card">
+            <div className="calendar-grid-toolbar">
+              <div className="calendar-nav-controls">
+                <button
+                  className="nav-btn"
+                  onClick={handlePrevMonth}
+                  title={tr("เดือนก่อนหน้า", "Previous month")}
+                  aria-label={tr("เดือนก่อนหน้า", "Previous month")}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <span className="current-month-display">
+                  {(isEnglish ? monthNames : thaiMonthNames)[month]} {year + (!isEnglish && settings.dateFormat === "th" ? 543 : 0)}
+                </span>
+                <button
+                  className="nav-btn"
+                  onClick={handleNextMonth}
+                  title={tr("เดือนถัดไป", "Next month")}
+                  aria-label={tr("เดือนถัดไป", "Next month")}
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+              <button className="today-btn" onClick={handleToday}>
+                {tr("วันนี้", "Today")}
+              </button>
+            </div>
+
             <div className="weekdays-row">
               {calendarDays.map((d, i) => (
                 <div
@@ -503,7 +518,7 @@ function Calendar() {
 
             <div className="calendar-legend">
               <span className="legend-hint">
-                *คลิกวันที่เพื่อดูและจัดการงานทั้งหมดที่ซ้อนอยู่
+                *{tr("คลิกวันที่เพื่อดูและจัดการงานทั้งหมดที่ซ้อนอยู่", "Select a date to view and manage its tasks")}
               </span>
             </div>
           </div>
@@ -512,8 +527,8 @@ function Calendar() {
           <div className="calendar-detail-card">
             <div className="detail-header">
               <div>
-                <div className="detail-tag">DAY SCHEDULE</div>
-                <h3>แผนงานประจำวัน</h3>
+                <div className="detail-tag">{tr("ตารางประจำวัน", "DAY SCHEDULE")}</div>
+                <h3>{tr("แผนงานประจำวัน", "Daily schedule")}</h3>
                 <p className="selected-date-text">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -534,7 +549,7 @@ function Calendar() {
                     <rect width="18" height="18" x="3" y="4" rx="2" />
                     <path d="M3 10h18" />
                   </svg>
-                  {formatDisplayDate(selectedDateStr)} ({tasksForSelectedDate.length} รายการ)
+                  {formatCalendarDate(selectedDateStr, settings.language)} ({tasksForSelectedDate.length} {tr("รายการ", "tasks")})
                 </p>
               </div>
               <button
@@ -542,7 +557,7 @@ function Calendar() {
                 className="quick-plan-btn"
                 onClick={() => handleOpenAddModal(selectedDateStr)}
               >
-                + วางแผนงาน
+                + {tr("วางแผนงาน", "Plan a task")}
               </button>
             </div>
 
@@ -550,17 +565,17 @@ function Calendar() {
             <div className="date-tasks-list">
               {loadingTasks && tasks.length === 0 ? (
                 <div className="no-tasks-date">
-                  <p>กำลังโหลดแผนงาน...</p>
+                  <p>{tr("กำลังโหลดแผนงาน...", "Loading schedule...")}</p>
                   <span className="empty-sub">
-                    ระบบกำลังดึงข้อมูลจาก Supabase
+                    {tr("ระบบกำลังดึงข้อมูลจาก Supabase", "Fetching data from Supabase")}
                   </span>
                 </div>
               ) : tasksError && tasks.length === 0 ? (
                 <div className="no-tasks-date" role="alert">
-                  <p>โหลดแผนงานไม่สำเร็จ</p>
-                  <span className="empty-sub">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</span>
+                  <p>{tr("โหลดแผนงานไม่สำเร็จ", "Could not load the schedule")}</p>
+                  <span className="empty-sub">{tr("ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง", "Check your connection and try again")}</span>
                   <button type="button" className="quick-plan-btn" onClick={() => fetchTasks().catch(() => {})}>
-                    ลองโหลดอีกครั้ง
+                    {tr("ลองโหลดอีกครั้ง", "Try again")}
                   </button>
                 </div>
               ) : tasksForSelectedDate.length === 0 ? (
@@ -583,9 +598,9 @@ function Calendar() {
                       <path d="M3 10h18" />
                     </svg>
                   </div>
-                  <p>ไม่มีงานที่ครบกำหนดในวันนี้</p>
+                  <p>{tr("ไม่มีงานที่ครบกำหนดในวันนี้", "No tasks due on this day")}</p>
                   <span className="empty-sub">
-                    กดปุ่ม "+ วางแผนงาน" เพื่อเพิ่มงานลงในวันนี้
+                    {tr('กดปุ่ม "+ วางแผนงาน" เพื่อเพิ่มงานลงในวันนี้', 'Select "+ Plan a task" to add a task to this day')}
                   </span>
                 </div>
               ) : (
@@ -622,13 +637,13 @@ function Calendar() {
                               onClick={() => handleToggleTaskStatus(task)}
                               title={
                                 (task.status || "Not Started") === "Completed"
-                                  ? "ทำเครื่องหมายว่ายังไม่เสร็จ"
-                                  : "คลิกเพื่อจบงานทันที"
+                                  ? tr("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete")
+                                  : tr("คลิกเพื่อจบงานทันที", "Click to complete this task")
                               }
                               aria-label={
                                 (task.status || "Not Started") === "Completed"
-                                  ? "ทำเครื่องหมายว่ายังไม่เสร็จ"
-                                  : "คลิกเพื่อจบงานทันที"
+                                  ? tr("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete")
+                                  : tr("คลิกเพื่อจบงานทันที", "Click to complete this task")
                               }
                             >
                               {(task.status || "Not Started") === "Completed" && (
@@ -658,7 +673,7 @@ function Calendar() {
                               type="button"
                               className="task-action-mini-btn edit-btn"
                               onClick={() => handleOpenEditModal(task)}
-                              title="แก้ไขงานนี้"
+                              title={tr("แก้ไขงานนี้", "Edit this task")}
                             >
                               <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -681,7 +696,7 @@ function Calendar() {
                               onClick={() =>
                                 handleDeleteTask(task.id, task.title)
                               }
-                              title="ลบงานนี้"
+                              title={tr("ลบงานนี้", "Delete this task")}
                             >
                               ✕
                             </button>
@@ -718,7 +733,7 @@ function Calendar() {
                                   <line x1="8" x2="8" y1="2" y2="6" />
                                   <line x1="3" x2="21" y1="10" y2="10" />
                                 </svg>
-                                <span>{actualStart} ถึง {actualEnd}</span>
+                                <span>{actualStart} {tr("ถึง", "to")} {actualEnd}</span>
                               </div>
                             );
                           }
@@ -732,7 +747,7 @@ function Calendar() {
                               alt={task.title}
                               className="calendar-task-thumbnail"
                               onClick={(_e, url) => setSelectedPreviewImage(url || task.imageUrl)}
-                              title="คลิกเพื่อดูรูปภาพขนาดเต็ม"
+                              title={tr("คลิกเพื่อดูรูปภาพขนาดเต็ม", "Click to view full-size image")}
                             />
                           </div>
                         )}
@@ -755,12 +770,12 @@ function Calendar() {
         >
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>เพิ่มงานใหม่</h2>
+              <h2>{tr("เพิ่มงานใหม่", "New task")}</h2>
               <button
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setIsAddModalOpen(false)}
-                title="ปิด"
+                title={tr("ปิด", "Close")}
               >
                 ✕
               </button>
@@ -769,11 +784,11 @@ function Calendar() {
             <form onSubmit={handleCreateTask} className="task-form">
               <div className="form-group">
                 <label>
-                  ชื่องาน <span className="req">*</span>
+                  {tr("ชื่องาน", "Task name")} <span className="req">*</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น ตรวจเช็คข้อมูลประจำวัน"
+                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily records")}
                   value={addFormData.title}
                   onChange={(e) =>
                     setAddFormData({ ...addFormData, title: e.target.value })
@@ -784,10 +799,10 @@ function Calendar() {
               </div>
 
               <div className="form-group">
-                <label>รายละเอียด</label>
+                <label>{tr("รายละเอียด", "Description")}</label>
                 <textarea
                   rows="3"
-                  placeholder="รายละเอียดเพิ่มเติมของงานนี้..."
+                  placeholder={tr("รายละเอียดเพิ่มเติมของงานนี้...", "Add details about this task...")}
                   value={addFormData.description}
                   onChange={(e) =>
                     setAddFormData({
@@ -799,7 +814,7 @@ function Calendar() {
               </div>
 
               <div className="form-group">
-                <label>แนบรูปภาพประกอบ</label>
+                <label>{tr("แนบรูปภาพประกอบ", "Attachment")}</label>
                 {addFormData.imageUrl ? (
                   <div className="task-image-preview-box">
                     <TaskImage
@@ -811,9 +826,9 @@ function Calendar() {
                       type="button"
                       className="remove-image-btn"
                       onClick={handleAddRemoveImage}
-                      title="ลบรูปภาพ"
+                      title={tr("ลบรูปภาพ", "Remove image")}
                     >
-                      ✕ ลบรูปภาพ
+                      ✕ {tr("ลบรูปภาพ", "Remove image")}
                     </button>
                   </div>
                 ) : (
@@ -839,14 +854,14 @@ function Calendar() {
                       <circle cx="9" cy="9" r="2" />
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                     </svg>
-                    <span>คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)</span>
+                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, WebP up to 2MB)")}</span>
                   </label>
                 )}
               </div>
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>วันที่เริ่ม (Start Date)</label>
+                  <label>{tr("วันที่เริ่ม", "Start date")}</label>
                   <input
                     type="date"
                     value={addFormData.startDate}
@@ -862,7 +877,7 @@ function Calendar() {
                 </div>
 
                 <div className="form-group">
-                  <label>วันที่สิ้นสุด (Due Date)</label>
+                  <label>{tr("วันที่สิ้นสุด", "Due date")}</label>
                   <input
                     type="date"
                     value={addFormData.dueDate}
@@ -879,7 +894,7 @@ function Calendar() {
               </div>
 
               <div className="form-group">
-                <label>สถานะ</label>
+                <label>{tr("สถานะ", "Status")}</label>
                 <select
                   value={addFormData.status}
                   onChange={(e) =>
@@ -889,14 +904,14 @@ function Calendar() {
                     })
                   }
                 >
-                  <option value="Not Started">Not Started (รอดำเนินการ)</option>
-                  <option value="In Progress">In Progress (กำลังทำ)</option>
-                  <option value="Completed">Completed (เสร็จสิ้น)</option>
+                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
+                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
+                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
                 </select>
               </div>
 
               <div className="form-group">
-                <label>เลือกสีงาน</label>
+                <label>{tr("เลือกสีงาน", "Task color")}</label>
                 <div className="color-swatches">
                   {TASK_COLORS.map((c) => (
                     <button
@@ -920,10 +935,10 @@ function Calendar() {
                   className="btn-cancel"
                   onClick={() => setIsAddModalOpen(false)}
                 >
-                  ยกเลิก
+                  {tr("ยกเลิก", "Cancel")}
                 </button>
                 <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? "กำลังสร้าง..." : "สร้างงานใหม่"}
+                  {isSubmitting ? tr("กำลังสร้าง...", "Creating...") : tr("สร้างงานใหม่", "Create task")}
                 </button>
               </div>
             </form>
@@ -936,11 +951,11 @@ function Calendar() {
         <div className="modal-backdrop" onClick={() => setEditingTask(null)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>แก้ไขงาน</h2>
+              <h2>{tr("แก้ไขงาน", "Edit task")}</h2>
               <button
                 className="modal-close-btn"
                 onClick={() => setEditingTask(null)}
-                title="ปิด"
+                title={tr("ปิด", "Close")}
               >
                 ✕
               </button>
@@ -949,11 +964,11 @@ function Calendar() {
             <form onSubmit={handleSaveEdit} className="task-form">
               <div className="form-group">
                 <label>
-                  ชื่องาน <span className="req">*</span>
+                  {tr("ชื่องาน", "Task name")} <span className="req">*</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น ตรวจเช็คข้อมูลประจำวัน"
+                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily records")}
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
                   required
@@ -962,17 +977,17 @@ function Calendar() {
               </div>
 
               <div className="form-group">
-                <label>รายละเอียด / เวลา</label>
+                <label>{tr("รายละเอียด / เวลา", "Description / time")}</label>
                 <textarea
                   rows="3"
-                  placeholder="รายละเอียดเพิ่มเติม หรือระบุเวลา..."
+                  placeholder={tr("รายละเอียดเพิ่มเติม หรือระบุเวลา...", "Add details or specify a time...")}
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
                 />
               </div>
 
               <div className="form-group">
-                <label>แนบรูปภาพประกอบ</label>
+                <label>{tr("แนบรูปภาพประกอบ", "Attachment")}</label>
                 {editImageUrl ? (
                   <div className="task-image-preview-box">
                     <TaskImage
@@ -984,9 +999,9 @@ function Calendar() {
                       type="button"
                       className="remove-image-btn"
                       onClick={handleEditRemoveImage}
-                      title="ลบรูปภาพ"
+                      title={tr("ลบรูปภาพ", "Remove image")}
                     >
-                      ✕ ลบรูปภาพ
+                      ✕ {tr("ลบรูปภาพ", "Remove image")}
                     </button>
                   </div>
                 ) : (
@@ -1012,14 +1027,14 @@ function Calendar() {
                       <circle cx="9" cy="9" r="2" />
                       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                     </svg>
-                    <span>คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)</span>
+                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, WebP up to 2MB)")}</span>
                   </label>
                 )}
               </div>
 
               <div className="form-row">
                 <div className="form-group">
-                  <label>วันเริ่มต้น</label>
+                  <label>{tr("วันเริ่มต้น", "Start date")}</label>
                   <input
                     type="date"
                     value={editStartDate}
@@ -1029,7 +1044,7 @@ function Calendar() {
                 </div>
 
                 <div className="form-group">
-                  <label>กำหนดส่ง (Due Date)</label>
+                  <label>{tr("กำหนดส่ง", "Due date")}</label>
                   <input
                     type="date"
                     value={editDueDate}
@@ -1041,19 +1056,19 @@ function Calendar() {
               </div>
 
               <div className="form-group">
-                <label>สถานะ</label>
+                <label>{tr("สถานะ", "Status")}</label>
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value)}
                 >
-                  <option value="Not Started">Not Started (รอดำเนินการ)</option>
-                  <option value="In Progress">In Progress (กำลังทำ)</option>
-                  <option value="Completed">Completed (เสร็จสิ้น)</option>
+                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
+                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
+                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
                 </select>
               </div>
 
               <div className="form-group">
-                <label>เลือกสีงาน</label>
+                <label>{tr("เลือกสีงาน", "Task color")}</label>
                 <div className="color-swatches">
                   {TASK_COLORS.map((c) => (
                     <button
@@ -1075,10 +1090,10 @@ function Calendar() {
                   className="btn-cancel"
                   onClick={() => setEditingTask(null)}
                 >
-                  ยกเลิก
+                  {tr("ยกเลิก", "Cancel")}
                 </button>
                 <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}
+                  {isSubmitting ? tr("กำลังบันทึก...", "Saving...") : tr("บันทึกการแก้ไข", "Save changes")}
                 </button>
               </div>
             </form>
@@ -1100,7 +1115,7 @@ function Calendar() {
               type="button"
               className="lightbox-close-btn"
               onClick={() => setSelectedPreviewImage(null)}
-              title="ปิด"
+              title={tr("ปิด", "Close")}
             >
               ✕
             </button>

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import "./App.css";
 
 import { TaskProvider } from "./context/TaskContext";
@@ -18,13 +18,14 @@ import Settings from "./pages/Settings";
 import Workspace from "./pages/Workspace";
 import AcceptWorkspaceInvite from "./pages/AcceptWorkspaceInvite";
 
-function App() {
+function AppRoutes() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const backgroundLocation = location.state?.backgroundLocation;
+
   return (
-    <SettingsProvider>
-      <ToastProvider>
-        <TaskProvider>
-          <BrowserRouter>
-            <Routes>
+    <>
+      <Routes location={backgroundLocation || location}>
             {/* Public Routes (สิทธิ์ผู้ใช้ทั่วไป: หากล็อกอินแล้วจะ Redirect ไปยัง /dashboard) */}
             <Route element={<PublicRoute />}>
               <Route path="/" element={<LoginForm />} />
@@ -52,7 +53,25 @@ function App() {
 
             {/* Catch-all redirect to Dashboard */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
+      </Routes>
+      {backgroundLocation && (
+        <Routes>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/settings" element={<Settings modal onClose={() => navigate(-1)} />} />
+          </Route>
+        </Routes>
+      )}
+    </>
+  );
+}
+
+function App() {
+  return (
+    <SettingsProvider>
+      <ToastProvider>
+        <TaskProvider>
+          <BrowserRouter>
+            <AppRoutes />
           </BrowserRouter>
         </TaskProvider>
       </ToastProvider>
