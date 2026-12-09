@@ -7,6 +7,7 @@ import appLogo from "../assets/logo.png";
 import { supabase } from "../lib/supabase";
 import UserAvatar from "./UserAvatar";
 import { useSettings } from "../context/useSettings";
+import NotificationCenter from "./NotificationCenter";
 
 function Sidebar() {
   const navigate = useNavigate();
@@ -263,6 +264,7 @@ function Sidebar() {
 
       {/* User Profile Footer */}
       <div className="sidebar-footer" ref={accountMenuRef}>
+        <div className="sidebar-footer-tools">
         <button
           type="button"
           className="user-profile-preview"
@@ -286,7 +288,9 @@ function Sidebar() {
             <span className="user-email">{user.email || ""}</span>
           </div>
         </button>
+          <NotificationCenter userEmail={user.email} />
 
+        </div>
         {accountMenuOpen && <div className="account-menu-popover" role="menu" aria-label={isEnglish ? "Account menu" : "เมนูบัญชี"}>
           <div className="account-menu-heading">
             <div className="account-menu-avatar"><UserAvatar src={user.avatarUrl} name={user.name} email={user.email} alt="" /></div>

@@ -195,6 +195,13 @@
   backdrop-filter: blur(10px);
 }
 
+.sidebar-footer-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sidebar-footer-tools .user-profile-preview { min-width: 0; flex: 1 1 auto; }
+
 .user-profile-preview {
   width: 100%;
   display: flex;
@@ -421,6 +428,8 @@
   .app-sidebar .user-info,
   .sidebar-collapsed .app-sidebar .user-info { display: flex; }
   .app-sidebar .user-email { display: none; }
+  .app-sidebar .sidebar-footer-tools { flex-direction: row; align-items: center; gap: 5px; }
+  .app-sidebar .sidebar-footer-tools .user-profile-preview { width: 42px; flex: 0 0 42px; }
   .app-sidebar .sidebar-logout-btn,
   .sidebar-collapsed .app-sidebar .sidebar-logout-btn {
     width: auto;
