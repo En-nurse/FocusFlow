@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   weekStart: "sunday",
   defaultLanding: "dashboard",
   tasksView: "list",
+  calendarView: "classic",
   notifications: {
     dueSoon: true,
     overdue: true,
@@ -28,10 +29,15 @@ const validOptions = {
   weekStart: ["sunday", "monday"],
   defaultLanding: ["dashboard", "tasks", "calendar"],
   tasksView: ["list", "board"],
+  calendarView: ["classic", "timeline"],
 };
 
 export const normalizeSettings = (value = {}) => {
   const normalized = { ...DEFAULT_SETTINGS, ...value };
+  const language = String(normalized.language || "").toLowerCase();
+  if (language === "thai" || language.startsWith("th")) normalized.language = "th";
+  else if (language === "english" || language.startsWith("en")) normalized.language = "en";
+  else normalized.language = DEFAULT_SETTINGS.language;
   for (const [key, allowed] of Object.entries(validOptions)) {
     if (!allowed.includes(normalized[key])) normalized[key] = DEFAULT_SETTINGS[key];
   }

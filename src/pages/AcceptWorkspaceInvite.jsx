@@ -49,7 +49,6 @@ function AcceptWorkspaceInvite() {
   return (
     <main className="workspace-page invite-accept-page">
       <section className="workspace-card invite-accept-card">
-        <span className="workspace-eyebrow">{isEnglish ? "WORKSPACE INVITATION" : "คำเชิญเข้าร่วม WORKSPACE"}</span>
         <h1>{state === "success" ? (isEnglish ? "Welcome to the team" : "ยินดีต้อนรับสู่ทีม") : (isEnglish ? "Join a workspace" : "เข้าร่วม Workspace")}</h1>
         <p className={state === "error" ? "invite-error-text" : ""}>{state === "accepting" ? (isEnglish ? "Checking your invitation..." : "กำลังตรวจสอบคำเชิญ...") : message}</p>
         {state === "accepting" && <div className="workspace-loading" role="status">{isEnglish ? "Please wait" : "กรุณารอสักครู่"}</div>}

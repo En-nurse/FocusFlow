@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTasks } from "../context/useTasks";
 import { useToast } from "../context/useToast";
 import { useSettings } from "../context/useSettings";
@@ -18,12 +18,12 @@ import { formatDisplayDate, getLocalDateString } from "../lib/date";
 import "./Settings.css";
 
 const CATEGORIES = [
-  { id: "profile", label: "My Profile", thai: "โปรไฟล์", icon: "♙" },
-  { id: "appearance", label: "Appearance", thai: "ธีม", icon: "◐" },
-  { id: "preferences", label: "Preferences", thai: "การใช้งาน", icon: "☷" },
-  { id: "notifications", label: "Notifications", thai: "การแจ้งเตือน", icon: "♧" },
-  { id: "security", label: "Security", thai: "ความปลอดภัย", icon: "◇" },
-  { id: "data", label: "Data & Account", thai: "ข้อมูลและบัญชี", icon: "▤" },
+  { id: "profile", label: "My Profile", thai: "โปรไฟล์" },
+  { id: "appearance", label: "Appearance", thai: "ธีม" },
+  { id: "preferences", label: "Preferences", thai: "การใช้งาน" },
+  { id: "notifications", label: "Notifications", thai: "การแจ้งเตือน" },
+  { id: "security", label: "Security", thai: "ความปลอดภัย" },
+  { id: "data", label: "Data & Account", thai: "ข้อมูลและบัญชี" },
 ];
 
 const CATEGORY_IDS = new Set(CATEGORIES.map((category) => category.id));
@@ -80,7 +80,6 @@ function Toggle({ checked, onChange, label, disabled = false }) {
 }
 
 function Settings({ modal = false, onClose }) {
-  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, tasks, updateUser, deleteTask } = useTasks();
@@ -106,6 +105,7 @@ function Settings({ modal = false, onClose }) {
   const [deletingTasks, setDeletingTasks] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [storage, setStorage] = useState({ loading: false, count: 0, bytes: 0, error: "" });
+  const settingsContentRef = useRef(null);
 
   useEffect(() => {
     if (!modal) return undefined;
@@ -126,8 +126,8 @@ function Settings({ modal = false, onClose }) {
 
   useEffect(() => {
     const section = searchParams.get("section");
-    if (CATEGORY_IDS.has(section) && section !== activeCategory) setActiveCategory(section);
-  }, [searchParams, activeCategory]);
+    if (CATEGORY_IDS.has(section)) setActiveCategory(section);
+  }, [searchParams]);
 
   useEffect(() => () => {
     if (avatarPreview.startsWith("blob:")) URL.revokeObjectURL(avatarPreview);
@@ -195,8 +195,12 @@ function Settings({ modal = false, onClose }) {
       setStorage((current) => ({ ...current, loading: true, error: "" }));
     }
     setActiveCategory(categoryId);
-    setSearchParams({ section: categoryId }, { replace: true, state: location.state });
+    if (!modal) setSearchParams({ section: categoryId }, { replace: true });
   };
+
+  useEffect(() => {
+    if (modal && settingsContentRef.current) settingsContentRef.current.scrollTop = 0;
+  }, [activeCategory, modal]);
 
   const confirmResetSettings = () => {
     showConfirm({
@@ -501,6 +505,12 @@ function Settings({ modal = false, onClose }) {
             <option value="sunday">{tr("วันอาทิตย์", "Sunday")}</option><option value="monday">{tr("วันจันทร์", "Monday")}</option>
           </select>
         </SettingRow>
+        <SettingRow title={tr("รูปแบบปฏิทิน", "Calendar view")} description={tr("เลือกมุมมองปฏิทินแบบปัจจุบันหรือแบบแถบงานรายเดือน", "Choose the current calendar or a full-month timeline layout")}>
+          <select value={settings.calendarView} onChange={(event) => saveSetting({ calendarView: event.target.value })} aria-label={tr("รูปแบบปฏิทิน", "Calendar view")}>
+            <option value="classic">{tr("รายวัน", "Daily")}</option>
+            <option value="timeline">{tr("แถบงาน", "Timeline")}</option>
+          </select>
+        </SettingRow>
         <SettingRow title={tr("หน้าเริ่มต้นหลังเข้าสู่ระบบ", "Default landing page")} description={tr("เปิดหน้านี้หลังเข้าสู่ระบบ", "Open this page after signing in")}>
           <select value={settings.defaultLanding} onChange={(event) => saveSetting({ defaultLanding: event.target.value })} aria-label={tr("หน้าเริ่มต้น", "Landing page")}>
             <option value="dashboard">Dashboard</option><option value="tasks">My Tasks</option><option value="calendar">Calendar</option>
@@ -508,7 +518,7 @@ function Settings({ modal = false, onClose }) {
         </SettingRow>
         <SettingRow title={tr("มุมมองเริ่มต้นของ My Tasks", "Default My Tasks view")} description={tr("เลือกรายการหรือบอร์ด Kanban", "Choose list or Kanban board")}>
           <select value={settings.tasksView} onChange={(event) => saveSetting({ tasksView: event.target.value })} aria-label={tr("มุมมองเริ่มต้นของ My Tasks", "Default My Tasks view")}>
-            <option value="list">List View</option><option value="board">Kanban Board</option>
+            <option value="list">{tr("รายการ", "List")}</option><option value="board">{tr("บอร์ด", "Board")}</option>
           </select>
         </SettingRow>
       </section>
@@ -602,7 +612,6 @@ function Settings({ modal = false, onClose }) {
     <main className={`settings-page ${modal ? "settings-modal-overlay" : ""}`} onMouseDown={(event) => { if (modal && event.target === event.currentTarget) closeSettings(); }}>
       <div className={`settings-dialog ${modal ? "settings-dialog-modal" : ""}`} role={modal ? "dialog" : undefined} aria-modal={modal ? "true" : undefined} aria-labelledby="settings-page-title">
       <header className="settings-header">
-        <div className="settings-tag">{tr("บัญชีและพื้นที่ทำงาน", "ACCOUNT & WORKSPACE")}</div>
         <h1 id="settings-page-title" className="settings-title">{tr("การตั้งค่า", "Settings")}</h1>
         <p className="settings-desc">{tr("จัดการโปรไฟล์ รูปลักษณ์ และการทำงานของ FocusFlow", "Manage your profile, appearance, and FocusFlow preferences")}</p>
       </header>
@@ -612,16 +621,14 @@ function Settings({ modal = false, onClose }) {
         <nav className="settings-category-nav" aria-label={tr("หมวดหมู่การตั้งค่า", "Settings categories")}>
           {CATEGORIES.map((category) => (
             <button key={category.id} type="button" className={`settings-category-btn ${activeCategory === category.id ? "active" : ""}`} onClick={() => handleCategoryChange(category.id)} aria-current={activeCategory === category.id ? "page" : undefined}>
-              <span className="settings-category-icon" aria-hidden="true">{category.icon}</span>
               <span><strong>{isEnglish ? category.label : category.thai}</strong></span>
-              <span className="settings-category-chevron" aria-hidden="true">›</span>
             </button>
           ))}
           <div className="settings-storage-note">{tr("การตั้งค่าซิงก์กับบัญชี ส่วน Sidebar เก็บไว้ในอุปกรณ์นี้", "Preferences sync with your account. Sidebar layout stays on this device.")}</div>
         </nav>
 
 
-        <section className="settings-content" aria-labelledby="settings-content-title">
+        <section ref={settingsContentRef} className="settings-content" aria-labelledby="settings-content-title">
           <div className="settings-content-header">
             <div>
               <h2 id="settings-content-title">{active && (isEnglish ? active.label : active.thai)}</h2>

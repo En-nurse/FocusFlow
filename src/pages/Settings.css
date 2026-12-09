@@ -309,7 +309,7 @@
 .settings-dialog-modal .settings-layout { flex: 1 1 auto; min-height: 0; grid-template-columns: 190px minmax(0,1fr); gap: 22px; overflow: hidden; }
 .settings-dialog-modal .settings-category-nav { display: block; position: static; overflow-y: auto; padding: 0 12px 8px 0; border-right: 1px solid rgba(148,163,184,.14); }
 .settings-dialog-modal .settings-storage-note { display: block; }
-.settings-dialog-modal .settings-content { overflow-y: auto; padding: 0 4px 10px 0; }
+.settings-dialog-modal .settings-content { min-width: 0; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 0 4px 10px 0; }
 .settings-modal-close { position: absolute; top: 20px; right: 22px; z-index: 1; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(148,163,184,.2); border-radius: 9px; background: rgba(255,255,255,.06); color: #cbd5e1; font: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
 .settings-modal-close:hover { background: rgba(255,255,255,.12); color: #fff; }
 [data-theme="light"] .settings-dialog-modal { background: #f8fafc; border-color: #cbd5e1; }

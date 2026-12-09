@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import "./App.css";
 
@@ -21,6 +22,7 @@ import AcceptWorkspaceInvite from "./pages/AcceptWorkspaceInvite";
 function AppRoutes() {
   const location = useLocation();
   const navigate = useNavigate();
+  const closeSettingsModal = useCallback(() => navigate(-1), [navigate]);
   const backgroundLocation = location.state?.backgroundLocation;
 
   return (
@@ -57,7 +59,7 @@ function AppRoutes() {
       {backgroundLocation && (
         <Routes>
           <Route element={<ProtectedRoute />}>
-            <Route path="/settings" element={<Settings modal onClose={() => navigate(-1)} />} />
+            <Route path="/settings" element={<Settings modal onClose={closeSettingsModal} />} />
           </Route>
         </Routes>
       )}

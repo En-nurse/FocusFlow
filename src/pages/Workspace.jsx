@@ -5,7 +5,10 @@ import { useToast } from "../context/useToast";
 import { useTasks } from "../context/useTasks";
 import TaskComments from "../components/TaskComments";
 import UserAvatar from "../components/UserAvatar";
+import TaskModal from "../components/TaskModal";
+import { DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import { formatDisplayDate, useLocalDateString } from "../lib/date";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
 import "./Workspace.css";
 
 function Workspace() {
@@ -27,6 +30,18 @@ function Workspace() {
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [addingMember, setAddingMember] = useState(false);
   const [creatingTask, setCreatingTask] = useState(false);
+  const [savingTaskEdit, setSavingTaskEdit] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [editImageFile, setEditImageFile] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    title: "",
+    description: "",
+    startDate: "",
+    dueDate: "",
+    status: "Not Started",
+    color: DEFAULT_TASK_COLOR,
+    imageUrl: "",
+  });
   const [sharedTaskTitle, setSharedTaskTitle] = useState("");
   const [sharedTaskDescription, setSharedTaskDescription] = useState("");
   const [sharedTaskStartDate, setSharedTaskStartDate] = useState(todayStr);
@@ -175,6 +190,69 @@ function Workspace() {
     }
   };
 
+  const openTaskEditor = (task) => {
+    setEditImageFile(null);
+    setEditingTask(task);
+    setEditFormData({
+      title: task.title || "",
+      description: task.description || "",
+      startDate: task.startDate || "",
+      dueDate: task.dueDate || "",
+      status: task.status || "Not Started",
+      color: task.color || DEFAULT_TASK_COLOR,
+      imageUrl: task.imageUrl || "",
+    });
+  };
+
+  const closeTaskEditor = () => {
+    if (editFormData.imageUrl?.startsWith("blob:")) URL.revokeObjectURL(editFormData.imageUrl);
+    setEditImageFile(null);
+    setEditingTask(null);
+  };
+
+  const handleEditImageChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      showToast(t("รองรับเฉพาะไฟล์ JPG, PNG และ WebP", "Only JPG, PNG, and WebP images are supported"), "error");
+      return;
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      showToast(t("รูปภาพต้องมีขนาดไม่เกิน 2MB", "Image must be 2 MB or smaller"), "error");
+      return;
+    }
+    if (editFormData.imageUrl?.startsWith("blob:")) URL.revokeObjectURL(editFormData.imageUrl);
+    setEditImageFile(file);
+    setEditFormData((previous) => ({ ...previous, imageUrl: URL.createObjectURL(file) }));
+  };
+
+  const handleRemoveEditImage = () => {
+    if (editFormData.imageUrl?.startsWith("blob:")) URL.revokeObjectURL(editFormData.imageUrl);
+    setEditImageFile(null);
+    setEditFormData((previous) => ({ ...previous, imageUrl: "" }));
+  };
+
+  const saveTaskEdit = async (event) => {
+    event.preventDefault();
+    if (!editingTask || !editFormData.title.trim() || savingTaskEdit) return;
+    if (editFormData.startDate && editFormData.dueDate && editFormData.startDate > editFormData.dueDate) {
+      showToast(t("วันเริ่มต้องไม่อยู่หลังวันครบกำหนด", "Start date must be on or before the due date"), "error");
+      return;
+    }
+    setSavingTaskEdit(true);
+    try {
+      const payload = { ...editFormData, imageFile: editImageFile };
+      if (payload.imageUrl?.startsWith("blob:")) delete payload.imageUrl;
+      await updateTask(editingTask.id, payload);
+      showToast(t("บันทึกการแก้ไขงานแล้ว", "Task changes saved"), "success");
+      closeTaskEditor();
+    } catch (error) {
+      showToast(error.message || t("แก้ไขงานไม่สำเร็จ", "Could not update task"), "error");
+    } finally {
+      setSavingTaskEdit(false);
+    }
+  };
+
   const handleCreateInvite = async () => {
     if (!selectedWorkspace || creatingInvite) return;
     setCreatingInvite(true);
@@ -238,7 +316,6 @@ function Workspace() {
   return (
     <main className="workspace-page">
       <header className="workspace-header">
-        <span className="workspace-eyebrow">{t("ทำงานร่วมกัน", "COLLABORATION")}</span>
         <div className="workspace-header-row">
           <div><h1>{t("ทีมและ พื้นที่ทำงาน", "Teams & Workspaces")}</h1><p>{t("จัดการสมาชิก เชิญทีม และทำงานร่วมกันในพื้นที่เดียว", "Manage members, invite teammates, and work together in one shared space")}</p></div>
           {!loading && workspaces.length > 0 && <button type="button" className="workspace-secondary-button" onClick={() => setCreateWorkspaceOpen((open) => !open)}>{createWorkspaceOpen ? t("ปิด", "Close") : t("＋ พื้นที่ทำงาน ใหม่", "＋ New workspace")}</button>}
@@ -341,6 +418,7 @@ function Workspace() {
           {!loadingTasks && !sharedTasks.length && <p className="workspace-task-empty">{t("ยังไม่มีงานใน พื้นที่ทำงาน นี้", "No tasks in this workspace yet")}</p>}
           {sharedTasks.map((task) => {
             const assignee = members.find((member) => member.user_id === task.assignedTo);
+            const canEditTask = canManageSharedTasks;
             return <article className="workspace-task" key={task.id}>
               <div className="workspace-task-topline">
                 <button type="button" className={`workspace-task-check ${task.status === "Completed" ? "is-complete" : ""}`} aria-label={task.status === "Completed" ? t("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete") : t("ทำเครื่องหมายว่าเสร็จ", "Mark as completed")} onClick={() => toggleTaskStatus(task)}>
@@ -351,10 +429,13 @@ function Workspace() {
                   )}
                 </button>
                 <div className="workspace-task-copy"><h3 className={task.status === "Completed" ? "is-complete" : ""}>{task.title}</h3>{task.description && <p>{task.description}</p>}</div>
-                <select value={task.assignedTo || ""} disabled={!canManageSharedTasks} onChange={(event) => changeAssignee(task, event.target.value)} aria-label={t(`ผู้รับผิดชอบของ ${task.title}`, `Assignee for ${task.title}`)}>
-                  <option value="">{t("ยังไม่มอบหมาย", "Unassigned")}</option>
-                  {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name}</option>)}
-                </select>
+                <div className="workspace-task-controls">
+                  <select value={task.assignedTo || ""} disabled={!canManageSharedTasks} onChange={(event) => changeAssignee(task, event.target.value)} aria-label={t(`ผู้รับผิดชอบของ ${task.title}`, `Assignee for ${task.title}`)}>
+                    <option value="">{t("ยังไม่มอบหมาย", "Unassigned")}</option>
+                    {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name}</option>)}
+                  </select>
+                  {canEditTask && <button type="button" className="workspace-edit-task" onClick={() => openTaskEditor(task)}>{t("แก้ไข", "Edit")}</button>}
+                </div>
               </div>
               <div className="workspace-task-meta"><span>{task.status === "Completed" ? t("เสร็จแล้ว", "Completed") : t("กำลังดำเนินการ", "Open")}</span><span>{t("ช่วงวันที่", "Dates")}: {formatDisplayDate(task.startDate) || t("ไม่ระบุ", "Not set")} – {formatDisplayDate(task.dueDate) || t("ไม่ระบุ", "Not set")}</span><span>{t("ผู้รับผิดชอบ", "Assigned to")}: {assignee?.display_name || t("ไม่มี", "Nobody")}</span></div>
               <TaskComments taskId={task.id} members={members} isEnglish={isEnglish} />
@@ -362,6 +443,18 @@ function Workspace() {
           })}
         </div>
       </section>}
+      <TaskModal
+        open={Boolean(editingTask)}
+        mode="edit"
+        values={editFormData}
+        onChange={(field, value) => setEditFormData((previous) => ({ ...previous, [field]: value }))}
+        onSubmit={saveTaskEdit}
+        onClose={closeTaskEditor}
+        onImageChange={handleEditImageChange}
+        onRemoveImage={handleRemoveEditImage}
+        isSubmitting={savingTaskEdit}
+        tr={t}
+      />
     </main>
   );
 }

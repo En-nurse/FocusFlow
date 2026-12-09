@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTasks } from "../context/useTasks";
 import { useToast } from "../context/useToast";
-import { TASK_COLORS, DEFAULT_TASK_COLOR } from "../constants/taskColors";
+import { DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import TaskImage from "../components/TaskImage";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
 import { formatDisplayDate, useLocalDateString } from "../lib/date";
 import { useSettings } from "../context/useSettings";
 import "./Dashboard.css";
-import "../styles/task-modal.css";
+import TaskModal from "../components/TaskModal";
+import { canEditTaskDetails } from "../lib/taskPermissions";
 
 function Dashboard() {
   const { settings } = useSettings();
@@ -58,6 +59,7 @@ function Dashboard() {
   };
 
   const handleOpenEditModal = (task) => {
+    if (!canEditTaskDetails(task)) return;
     setImageFile(null);
     setEditingTask(task);
     setFormData({
@@ -271,7 +273,6 @@ function Dashboard() {
       {/* Top Welcome Header */}
       <div className="dashboard-topbar">
         <div className="topbar-welcome">
-          <div className="welcome-tag">{tr("ภาพรวมประจำวัน", "DAILY OVERVIEW")}</div>
           <h1 className="dash-title">
             {greeting},{" "}
             <span className="gradient-text">{user.name || "User"}</span>
@@ -538,11 +539,11 @@ function Dashboard() {
                     />
                     <div
                       className="upcoming-info"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleOpenEditModal(task)}
-                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleOpenEditModal(task); } }}
-                      title="Click to edit task"
+                      role={canEditTaskDetails(task) ? "button" : undefined}
+                      tabIndex={canEditTaskDetails(task) ? 0 : undefined}
+                      onClick={() => canEditTaskDetails(task) && handleOpenEditModal(task)}
+                      onKeyDown={(e) => { if (canEditTaskDetails(task) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleOpenEditModal(task); } }}
+                      title={canEditTaskDetails(task) ? tr("แก้ไขงาน", "Edit task") : undefined}
                     >
                       <span className="upcoming-title">{task.title}</span>
                       <span className="upcoming-date">
@@ -570,169 +571,19 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Add / Edit Task Modal */}
-      {isModalOpen && (
-        <div className="modal-backdrop" onClick={handleCloseModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>{editingTask ? tr("แก้ไขงาน", "Edit task") : tr("เพิ่มงานใหม่", "Add new task")}</h2>
-              <button
-                className="modal-close-btn"
-                onClick={handleCloseModal}
-                title="ปิด"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="task-form">
-              <div className="form-group">
-                <label>
-                  {tr("ชื่องาน", "Task title")} <span className="req">*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily data")}
-                  value={formData.title}
-                  onChange={(e) =>
-                    setFormData({ ...formData, title: e.target.value })
-                  }
-                  required
-                  autoFocus
-                />
-              </div>
-
-              <div className="form-group">
-                <label>{tr("รายละเอียด", "Description")}</label>
-                <textarea
-                  rows="3"
-                  placeholder={tr("รายละเอียดเพิ่มเติมของงานนี้...", "Add details about this task...")}
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                />
-              </div>
-
-              <div className="form-group">
-                <label>{tr("แนบรูปภาพประกอบ", "Attach an image")}</label>
-                {formData.imageUrl ? (
-                  <div className="task-image-preview-box">
-                    <TaskImage
-                      src={formData.imageUrl}
-                      alt="Preview"
-                      className="preview-image"
-                    />
-                    <button
-                      type="button"
-                      className="remove-image-btn"
-                      onClick={handleRemoveImage}
-                      title={tr("ลบรูปภาพ", "Remove image")}
-                    >
-                      ✕ {tr("ลบรูปภาพ", "Remove image")}
-                    </button>
-                  </div>
-                ) : (
-                  <label className="image-upload-dropzone">
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleImageChange}
-                      style={{ display: "none" }}
-                    />
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                      <circle cx="9" cy="9" r="2" />
-                      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                    </svg>
-                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, or WebP, up to 2 MB)")}</span>
-                  </label>
-                )}
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>{tr("วันที่เริ่ม", "Start date")}</label>
-                  <input
-                    type="date"
-                    value={formData.startDate}
-                    max={formData.dueDate || undefined}
-                    onChange={(e) =>
-                      setFormData({ ...formData, startDate: e.target.value })
-                    }
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>{tr("วันที่สิ้นสุด", "Due date")}</label>
-                  <input
-                    type="date"
-                    value={formData.dueDate}
-                    min={formData.startDate || undefined}
-                    onChange={(e) =>
-                      setFormData({ ...formData, dueDate: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>{tr("สถานะ", "Status")}</label>
-                <select
-                  value={formData.status}
-                  onChange={(e) =>
-                    setFormData({ ...formData, status: e.target.value })
-                  }
-                >
-                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
-                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
-                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>{tr("เลือกสีงาน", "Choose a task color")}</label>
-                <div className="color-swatches">
-                  {TASK_COLORS.map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      className={`color-swatch-btn ${formData.color === c.value ? "selected" : ""}`}
-                      style={{ backgroundColor: c.value }}
-                      onClick={() => setFormData({ ...formData, color: c.value })}
-                      title={c.label}
-                      aria-label={c.label}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-cancel"
-                  onClick={handleCloseModal}
-                >
-                  {tr("ยกเลิก", "Cancel")}
-                </button>
-                <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? tr("กำลังบันทึก...", "Saving...") : (editingTask ? tr("บันทึกการเปลี่ยนแปลง", "Save changes") : tr("สร้างงาน", "Create task"))}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Shared add/edit task modal */}
+      <TaskModal
+        open={isModalOpen}
+        mode={editingTask ? "edit" : "create"}
+        values={formData}
+        onChange={(field, value) => setFormData((previous) => ({ ...previous, [field]: value }))}
+        onSubmit={handleSubmit}
+        onClose={handleCloseModal}
+        onImageChange={handleImageChange}
+        onRemoveImage={handleRemoveImage}
+        isSubmitting={isSubmitting}
+        tr={tr}
+      />
 
       {/* Fullscreen Lightbox Modal */}
       {selectedPreviewImage && (

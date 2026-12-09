@@ -154,7 +154,6 @@ function Profile() {
     <div className="profile-page">
       {/* Header */}
       <div className="profile-header">
-        <div className="profile-tag">ACCOUNT</div>
         <h1 className="profile-title">Profile</h1>
         <p className="profile-desc">จัดการข้อมูลส่วนตัวและการตั้งค่าบัญชีของคุณ</p>
       </div>

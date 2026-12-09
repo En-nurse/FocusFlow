@@ -98,12 +98,14 @@ export function TaskProvider({ children }) {
       if (ownError) throw ownError;
 
       let rows = ownTasks || [];
+      const workspaceRoles = new Map();
       try {
         const { data: memberships, error: membershipError } = await supabase
           .from("workspace_members")
-          .select("workspace_id")
+          .select("workspace_id, role")
           .eq("user_id", targetUserId);
         if (membershipError) throw membershipError;
+        (memberships || []).forEach((membership) => workspaceRoles.set(membership.workspace_id, membership.role));
         const workspaceIds = [...new Set((memberships || []).map((item) => item.workspace_id))];
         if (workspaceIds.length) {
           const { data: sharedTasks, error: sharedError } = await supabase
@@ -120,7 +122,10 @@ export function TaskProvider({ children }) {
         console.info("โหลด Workspace tasks ไม่ได้:", workspaceError.message);
       }
 
-      const formattedTasks = rows.map(mapTaskFromDatabase);
+      const formattedTasks = rows.map((row) => ({
+        ...mapTaskFromDatabase(row),
+        workspaceRole: row.workspace_id ? workspaceRoles.get(row.workspace_id) || "member" : "",
+      }));
       setTasks(formattedTasks);
 
       // แคชข้อมูล tasks แยกตามบัญชีผู้ใช้ (ไม่ลบหรือเขียนทับ app_my_tasks เดิม)
@@ -333,7 +338,11 @@ export function TaskProvider({ children }) {
 
     try {
       // บันทึกลง Supabase Database
-      const savedTask = await addTaskToSupabase(taskData);
+      const savedTaskRow = await addTaskToSupabase(taskData);
+      const savedTask = {
+        ...savedTaskRow,
+        workspaceRole: taskData.workspaceId ? "admin" : "",
+      };
 
       // อัปเดต state
       setTasks((prev) => [savedTask, ...prev]);
@@ -413,7 +422,10 @@ export function TaskProvider({ children }) {
 
       if (error) throw error;
 
-      const formatted = mapTaskFromDatabase(data);
+      const formatted = {
+        ...mapTaskFromDatabase(data),
+        workspaceRole: oldTask?.workspaceRole || "",
+      };
 
       setTasks((prev) =>
         prev.map((task) => (task.id === id ? formatted : task)),
@@ -514,7 +526,11 @@ export function TaskProvider({ children }) {
 
     if (error) throw error;
 
-    const formatted = mapTaskFromDatabase(data);
+    const previousTask = tasks.find((task) => task.id === id);
+    const formatted = {
+      ...mapTaskFromDatabase(data),
+      workspaceRole: previousTask?.workspaceRole || "",
+    };
 
     setTasks((prev) =>
       prev.map((task) => (task.id === id ? formatted : task)),

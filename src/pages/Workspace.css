@@ -74,6 +74,11 @@
 .workspace-task-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .workspace-task { min-width: 0; padding: 14px; border: 1px solid rgba(148,163,184,.13); border-radius: 11px; background: rgba(255,255,255,.02); }
 .workspace-task-topline { display: grid; grid-template-columns: 22px minmax(0,1fr) minmax(150px,220px); align-items: center; gap: 11px; }
+.workspace-task-controls { display: flex; min-width: 0; align-items: center; gap: 7px; }
+.workspace-task-controls select { flex: 1 1 auto; }
+.workspace-edit-task { flex: 0 0 auto; min-height: 38px; padding: 7px 11px; border: 1px solid color-mix(in srgb,var(--accent-color),transparent 58%); border-radius: 8px; background: color-mix(in srgb,var(--accent-color),transparent 90%); color: var(--accent-color); font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; transition: background .16s ease,color .16s ease,border-color .16s ease; }
+.workspace-edit-task:hover { border-color: var(--accent-color); background: var(--accent-color); color: #fff; }
+.workspace-edit-task:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .workspace-task-check { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid #64748b; border-radius: 50%; background: transparent; color: white; cursor: pointer; line-height: 0; }
 .workspace-task-check.is-complete { border-color: var(--accent-color); background: var(--accent-color); }
 .workspace-task-copy { min-width: 0; }
@@ -114,7 +119,8 @@
   .workspace-invite-input-row { flex-direction: column; }
   .workspace-invite-input-row .workspace-primary-button { width: 100%; }
   .workspace-task-topline { grid-template-columns: 22px minmax(0,1fr); }
-  .workspace-task-topline select { grid-column: 2; }
+  .workspace-task-controls { grid-column: 2; }
+  .workspace-task-controls select { grid-column: auto; }
   .workspace-task-form-actions { grid-template-columns: minmax(0,1fr); }
   .workspace-task-form-actions > button { width: 100%; }
   .workspace-task-meta, .task-comments { margin-left: 0; }

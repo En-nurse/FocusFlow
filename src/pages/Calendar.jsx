@@ -1,14 +1,15 @@
 import { useState, useMemo } from "react";
 import { useTasks } from "../context/useTasks";
 import { useToast } from "../context/useToast";
-import { TASK_COLORS, DEFAULT_TASK_COLOR } from "../constants/taskColors";
+import { DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import TaskImage from "../components/TaskImage";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "../lib/taskStorage";
 import { useLocalDateString } from "../lib/date";
 import { getCalendarWeekStartPreference } from "../lib/preferences";
 import { useSettings } from "../context/useSettings";
 import "./Calendar.css";
-import "../styles/task-modal.css";
+import TaskModal from "../components/TaskModal";
+import { canEditTaskDetails } from "../lib/taskPermissions";
 
 const monthNames = [
   "January",
@@ -284,6 +285,7 @@ function Calendar() {
   };
 
   const handleOpenEditModal = (task) => {
+    if (!canEditTaskDetails(task)) return;
     const { actualStart, actualEnd } = getTaskDateRange(task);
     if (editImageUrl && editImageUrl.startsWith("blob:")) {
       URL.revokeObjectURL(editImageUrl);
@@ -436,20 +438,68 @@ function Calendar() {
     return cells;
   }, [firstDayIndex, totalDays, year, month, tasks, selectedDateStr, todayStr, isEnglish]);
 
+  // Alternate full-month view: tasks are rendered as continuous bars across
+  // the days they occupy, split into weekly segments when they cross a row.
+  const timelineWeeks = useMemo(() => {
+    const monthStart = new Date(year, month, 1);
+    const offset = (monthStart.getDay() - (weekStartsOnMonday ? 1 : 0) + 7) % 7;
+    const firstVisible = new Date(year, month, 1 - offset);
+    const weekCount = Math.ceil((offset + totalDays) / 7);
+    const toDateString = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+    return Array.from({ length: weekCount }, (_, weekIndex) => {
+      const dates = Array.from({ length: 7 }, (_, dayIndex) => {
+        const date = new Date(firstVisible.getFullYear(), firstVisible.getMonth(), firstVisible.getDate() + weekIndex * 7 + dayIndex);
+        return { date, dateStr: toDateString(date), inMonth: date.getMonth() === month };
+      });
+      const weekStart = dates[0].dateStr;
+      const weekEnd = dates[6].dateStr;
+      const occupiedUntil = [];
+      // Place events in chronological order before assigning lanes. Without
+      // this, a later single-day task can reserve the first lane first and
+      // push an earlier, non-overlapping task down even when that day has room.
+      const chronologicallySortedTasks = [...tasks].sort((a, b) => {
+        const aRange = getTaskDateRange(a);
+        const bRange = getTaskDateRange(b);
+        return aRange.actualStart.localeCompare(bRange.actualStart)
+          || bRange.actualEnd.localeCompare(aRange.actualEnd)
+          || String(a.id).localeCompare(String(b.id));
+      });
+      const segments = chronologicallySortedTasks.flatMap((task) => {
+        const { actualStart, actualEnd } = getTaskDateRange(task);
+        if (!actualStart || !actualEnd || actualEnd < weekStart || actualStart > weekEnd) return [];
+        const startColumn = Math.max(0, dates.findIndex(({ dateStr }) => dateStr >= actualStart));
+        let endColumn = dates.findIndex(({ dateStr }) => dateStr > actualEnd);
+        endColumn = endColumn < 0 ? 6 : endColumn - 1;
+        const lane = occupiedUntil.findIndex((end) => end < startColumn);
+        const laneIndex = lane === -1 ? occupiedUntil.length : lane;
+        occupiedUntil[laneIndex] = endColumn;
+        return [{ task, startColumn, endColumn, laneIndex }];
+      });
+      return { dates, segments, laneCount: Math.max(1, occupiedUntil.length) };
+    });
+  }, [year, month, totalDays, weekStartsOnMonday, tasks]);
+
   return (
     <div className="calendar-page">
       {/* Top Header */}
       <div className="calendar-header">
         <div>
-          <div className="calendar-tag">{tr("ปฏิทิน", "CALENDAR")}</div>
           <h1 className="page-title">{tr("ปฏิทิน", "Calendar")}</h1>
           <p className="page-desc">{tr("ปฏิทินงาน ติดตามกำหนดส่งและแผนงานประจำวัน", "Track deadlines and plan your daily work")}</p>
         </div>
-
+        {settings.calendarView === "timeline" && (
+          <button type="button" className="calendar-header-add-btn" onClick={() => handleOpenAddModal(selectedDateStr)}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14" /><path d="M12 5v14" />
+            </svg>
+            <span>{tr("เพิ่มงานใหม่", "Add new task")}</span>
+          </button>
+        )}
       </div>
 
       {/* Calendar Layout */}
-      <div className="calendar-layout">
+      <div className={`calendar-layout ${settings.calendarView === "timeline" ? "calendar-layout-timeline" : ""}`}>
           {/* Calendar Grid Card */}
           <div className="calendar-grid-card">
             <div className="calendar-grid-toolbar">
@@ -498,11 +548,59 @@ function Calendar() {
                   </svg>
                 </button>
               </div>
-              <button className="today-btn" onClick={handleToday}>
-                {tr("วันนี้", "Today")}
-              </button>
+              <div className="calendar-toolbar-actions">
+                <button className="today-btn" onClick={handleToday}>
+                  {tr("วันนี้", "Today")}
+                </button>
+              </div>
             </div>
 
+            {settings.calendarView === "timeline" ? (
+              <div className="calendar-timeline-view">
+                <div className="calendar-timeline-weekdays">
+                  {calendarDays.map((day, index) => (
+                    <div key={day} className={(weekStartsOnMonday ? index > 4 : index === 0 || index === 6) ? "weekend" : ""}>{day}</div>
+                  ))}
+                </div>
+                <div className="calendar-timeline-weeks">
+                  {timelineWeeks.map((week, weekIndex) => (
+                    <div className="calendar-timeline-week" key={`week-${weekIndex}`}>
+                      <div className="calendar-timeline-days">
+                        {week.dates.map(({ date, dateStr, inMonth }) => (
+                          <button
+                            type="button"
+                            key={dateStr}
+                            className={`calendar-timeline-day ${!inMonth ? "outside-month" : ""} ${dateStr === todayStr ? "today" : ""} ${dateStr === selectedDateStr ? "selected" : ""}`}
+                            onClick={() => setSelectedDateStr(dateStr)}
+                            aria-label={date.toLocaleDateString(isEnglish ? "en-US" : "th-TH", { dateStyle: "full" })}
+                          >
+                            <span>{date.getDate()}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="calendar-timeline-events" style={{ "--event-lanes": week.laneCount }}>
+                        {week.segments.map(({ task, startColumn, endColumn, laneIndex }) => (
+                          <button
+                            type="button"
+                            key={`${task.id}-${weekIndex}`}
+                            className={`calendar-timeline-event ${(task.status || "Not Started") === "Completed" ? "completed" : ""}`}
+                            style={{ gridColumn: `${startColumn + 1} / ${endColumn + 2}`, gridRow: laneIndex + 1, "--task-color": task.color || DEFAULT_TASK_COLOR }}
+                            title={task.title}
+                            onClick={() => canEditTaskDetails(task) && handleOpenEditModal(task)}
+                            disabled={!canEditTaskDetails(task)}
+                          >
+                            {task.title}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="calendar-legend">
+                  <span className="legend-hint">{tr("เลือกวันที่เพื่อดูและจัดการงาน", "Select a date to view and manage its tasks")}</span>
+                </div>
+              </div>
+            ) : <>
             <div className="weekdays-row">
               {calendarDays.map((d, i) => (
                 <div
@@ -521,6 +619,7 @@ function Calendar() {
                 *{tr("คลิกวันที่เพื่อดูและจัดการงานทั้งหมดที่ซ้อนอยู่", "Select a date to view and manage its tasks")}
               </span>
             </div>
+            </>}
           </div>
 
           {/* Selected Date Detail Panel (Day Schedule & Vertical Timeline) */}
@@ -669,7 +768,7 @@ function Calendar() {
                             </span>
                           </div>
                           <div className="task-card-mini-actions">
-                            <button
+                            {canEditTaskDetails(task) && <button
                               type="button"
                               className="task-action-mini-btn edit-btn"
                               onClick={() => handleOpenEditModal(task)}
@@ -689,7 +788,7 @@ function Calendar() {
                                 <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                                 <path d="m15 5 4 4" />
                               </svg>
-                            </button>
+                            </button>}
                             <button
                               type="button"
                               className="task-action-mini-btn delete-btn"
@@ -762,344 +861,38 @@ function Calendar() {
 
 
 
-      {/* Add Task Modal (Image 2) */}
-      {isAddModalOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setIsAddModalOpen(false)}
-        >
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>{tr("เพิ่มงานใหม่", "New task")}</h2>
-              <button
-                type="button"
-                className="modal-close-btn"
-                onClick={() => setIsAddModalOpen(false)}
-                title={tr("ปิด", "Close")}
-              >
-                ✕
-              </button>
-            </div>
+      {/* Shared add-task modal */}
+      <TaskModal
+        open={isAddModalOpen}
+        mode="create"
+        values={addFormData}
+        onChange={(field, value) => setAddFormData((previous) => ({ ...previous, [field]: value }))}
+        onSubmit={handleCreateTask}
+        onClose={() => setIsAddModalOpen(false)}
+        onImageChange={handleAddImageChange}
+        onRemoveImage={handleAddRemoveImage}
+        isSubmitting={isSubmitting}
+        tr={tr}
+        requireDates
+      />
 
-            <form onSubmit={handleCreateTask} className="task-form">
-              <div className="form-group">
-                <label>
-                  {tr("ชื่องาน", "Task name")} <span className="req">*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily records")}
-                  value={addFormData.title}
-                  onChange={(e) =>
-                    setAddFormData({ ...addFormData, title: e.target.value })
-                  }
-                  required
-                  autoFocus
-                />
-              </div>
-
-              <div className="form-group">
-                <label>{tr("รายละเอียด", "Description")}</label>
-                <textarea
-                  rows="3"
-                  placeholder={tr("รายละเอียดเพิ่มเติมของงานนี้...", "Add details about this task...")}
-                  value={addFormData.description}
-                  onChange={(e) =>
-                    setAddFormData({
-                      ...addFormData,
-                      description: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div className="form-group">
-                <label>{tr("แนบรูปภาพประกอบ", "Attachment")}</label>
-                {addFormData.imageUrl ? (
-                  <div className="task-image-preview-box">
-                    <TaskImage
-                      src={addFormData.imageUrl}
-                      alt="Preview"
-                      className="preview-image"
-                    />
-                    <button
-                      type="button"
-                      className="remove-image-btn"
-                      onClick={handleAddRemoveImage}
-                      title={tr("ลบรูปภาพ", "Remove image")}
-                    >
-                      ✕ {tr("ลบรูปภาพ", "Remove image")}
-                    </button>
-                  </div>
-                ) : (
-                  <label className="image-upload-dropzone">
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleAddImageChange}
-                      style={{ display: "none" }}
-                    />
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                      <circle cx="9" cy="9" r="2" />
-                      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                    </svg>
-                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, WebP up to 2MB)")}</span>
-                  </label>
-                )}
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>{tr("วันที่เริ่ม", "Start date")}</label>
-                  <input
-                    type="date"
-                    value={addFormData.startDate}
-                    max={addFormData.dueDate || undefined}
-                    onChange={(e) =>
-                      setAddFormData({
-                        ...addFormData,
-                        startDate: e.target.value,
-                      })
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>{tr("วันที่สิ้นสุด", "Due date")}</label>
-                  <input
-                    type="date"
-                    value={addFormData.dueDate}
-                    min={addFormData.startDate || undefined}
-                    onChange={(e) =>
-                      setAddFormData({
-                        ...addFormData,
-                        dueDate: e.target.value,
-                      })
-                    }
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>{tr("สถานะ", "Status")}</label>
-                <select
-                  value={addFormData.status}
-                  onChange={(e) =>
-                    setAddFormData({
-                      ...addFormData,
-                      status: e.target.value,
-                    })
-                  }
-                >
-                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
-                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
-                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>{tr("เลือกสีงาน", "Task color")}</label>
-                <div className="color-swatches">
-                  {TASK_COLORS.map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      className={`color-swatch-btn ${addFormData.color === c.value ? "selected" : ""}`}
-                      style={{ backgroundColor: c.value }}
-                      onClick={() =>
-                        setAddFormData({ ...addFormData, color: c.value })
-                      }
-                      title={c.label}
-                      aria-label={c.label}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-cancel"
-                  onClick={() => setIsAddModalOpen(false)}
-                >
-                  {tr("ยกเลิก", "Cancel")}
-                </button>
-                <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? tr("กำลังสร้าง...", "Creating...") : tr("สร้างงานใหม่", "Create task")}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Task Modal */}
-      {editingTask && (
-        <div className="modal-backdrop" onClick={() => setEditingTask(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>{tr("แก้ไขงาน", "Edit task")}</h2>
-              <button
-                className="modal-close-btn"
-                onClick={() => setEditingTask(null)}
-                title={tr("ปิด", "Close")}
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEdit} className="task-form">
-              <div className="form-group">
-                <label>
-                  {tr("ชื่องาน", "Task name")} <span className="req">*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder={tr("เช่น ตรวจเช็คข้อมูลประจำวัน", "e.g. Review daily records")}
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  required
-                  autoFocus
-                />
-              </div>
-
-              <div className="form-group">
-                <label>{tr("รายละเอียด / เวลา", "Description / time")}</label>
-                <textarea
-                  rows="3"
-                  placeholder={tr("รายละเอียดเพิ่มเติม หรือระบุเวลา...", "Add details or specify a time...")}
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>{tr("แนบรูปภาพประกอบ", "Attachment")}</label>
-                {editImageUrl ? (
-                  <div className="task-image-preview-box">
-                    <TaskImage
-                      src={editImageUrl}
-                      alt="Preview"
-                      className="preview-image"
-                    />
-                    <button
-                      type="button"
-                      className="remove-image-btn"
-                      onClick={handleEditRemoveImage}
-                      title={tr("ลบรูปภาพ", "Remove image")}
-                    >
-                      ✕ {tr("ลบรูปภาพ", "Remove image")}
-                    </button>
-                  </div>
-                ) : (
-                  <label className="image-upload-dropzone">
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleEditImageChange}
-                      style={{ display: "none" }}
-                    />
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                      <circle cx="9" cy="9" r="2" />
-                      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                    </svg>
-                    <span>{tr("คลิกเพื่อแนบรูปภาพ (PNG, JPG, WebP ไม่เกิน 2MB)", "Click to attach an image (PNG, JPG, WebP up to 2MB)")}</span>
-                  </label>
-                )}
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>{tr("วันเริ่มต้น", "Start date")}</label>
-                  <input
-                    type="date"
-                    value={editStartDate}
-                    onChange={(e) => setEditStartDate(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>{tr("กำหนดส่ง", "Due date")}</label>
-                  <input
-                    type="date"
-                    value={editDueDate}
-                    min={editStartDate}
-                    onChange={(e) => setEditDueDate(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>{tr("สถานะ", "Status")}</label>
-                <select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value)}
-                >
-                  <option value="Not Started">{tr("รอดำเนินการ", "Not Started")}</option>
-                  <option value="In Progress">{tr("กำลังทำ", "In Progress")}</option>
-                  <option value="Completed">{tr("เสร็จสิ้น", "Completed")}</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>{tr("เลือกสีงาน", "Task color")}</label>
-                <div className="color-swatches">
-                  {TASK_COLORS.map((c) => (
-                    <button
-                      key={c.value}
-                      type="button"
-                      className={`color-swatch-btn ${editColor === c.value ? "selected" : ""}`}
-                      style={{ backgroundColor: c.value }}
-                      onClick={() => setEditColor(c.value)}
-                      title={c.label}
-                      aria-label={c.label}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-cancel"
-                  onClick={() => setEditingTask(null)}
-                >
-                  {tr("ยกเลิก", "Cancel")}
-                </button>
-                <button type="submit" className="btn-submit" disabled={isSubmitting}>
-                  {isSubmitting ? tr("กำลังบันทึก...", "Saving...") : tr("บันทึกการแก้ไข", "Save changes")}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Shared edit-task modal */}
+      <TaskModal
+        open={Boolean(editingTask)}
+        mode="edit"
+        values={{ title: editTitle, description: editDescription, imageUrl: editImageUrl, startDate: editStartDate, dueDate: editDueDate, status: editStatus, color: editColor }}
+        onChange={(field, value) => {
+          const setters = { title: setEditTitle, description: setEditDescription, startDate: setEditStartDate, dueDate: setEditDueDate, status: setEditStatus, color: setEditColor };
+          setters[field]?.(value);
+        }}
+        onSubmit={handleSaveEdit}
+        onClose={() => setEditingTask(null)}
+        onImageChange={handleEditImageChange}
+        onRemoveImage={handleEditRemoveImage}
+        isSubmitting={isSubmitting}
+        tr={tr}
+        requireDates
+      />
 
       {/* Fullscreen Lightbox Modal */}
       {selectedPreviewImage && (

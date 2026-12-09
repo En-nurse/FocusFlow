@@ -1,4 +1,64 @@
 /* Keep long task forms usable within short viewports. */
+.modal-backdrop .modal-content {
+  width: min(100%, 560px);
+  max-width: 560px;
+  border-radius: 18px;
+}
+
+.modal-backdrop .modal-header {
+  padding: 20px 24px;
+}
+
+.modal-backdrop .task-form {
+  padding: 24px;
+  gap: 16px;
+}
+
+.modal-backdrop .task-form .form-group {
+  gap: 7px;
+}
+
+.modal-backdrop .task-form .form-group input,
+.modal-backdrop .task-form .form-group textarea,
+.modal-backdrop .task-form .form-group select {
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.modal-backdrop .task-form .form-group textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.modal-backdrop .task-form .form-row {
+  gap: 14px;
+}
+
+.modal-backdrop .task-form .modal-actions {
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 18px;
+}
+
+.modal-backdrop .task-form .btn-cancel,
+.modal-backdrop .task-form .btn-submit {
+  min-height: 42px;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 600;
+}
+
+.modal-backdrop .task-form .color-swatch-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.modal-backdrop .task-form .image-upload-dropzone {
+  min-height: 54px;
+  box-sizing: border-box;
+}
+
 .modal-backdrop {
   overflow-y: auto;
   overscroll-behavior: contain;
