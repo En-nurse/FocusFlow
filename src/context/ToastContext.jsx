@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { ToastContext } from './toastContextDef';
 import { useSettings } from './useSettings';
-import { appendNotification } from '../lib/notificationStore';
 import './Toast.css';
 
 export function ToastProvider({ children }) {
@@ -34,8 +33,6 @@ export function ToastProvider({ children }) {
     }
     const id = Date.now().toString() + Math.random().toString(36).substring(2, 5);
     const newToast = { id, message, type };
-
-    appendNotification(message, type);
 
     setToasts((prev) => [...prev, newToast]);
 

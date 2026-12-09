@@ -4,6 +4,7 @@ import { useSettings } from "../context/useSettings";
 import { useToast } from "../context/useToast";
 import { useTasks } from "../context/useTasks";
 import TaskComments from "../components/TaskComments";
+import TaskDetailsModal from "../components/TaskDetailsModal";
 import UserAvatar from "../components/UserAvatar";
 import TaskModal from "../components/TaskModal";
 import { DEFAULT_TASK_COLOR } from "../constants/taskColors";
@@ -32,6 +33,7 @@ function Workspace() {
   const [creatingTask, setCreatingTask] = useState(false);
   const [savingTaskEdit, setSavingTaskEdit] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [viewingTask, setViewingTask] = useState(null);
   const [editImageFile, setEditImageFile] = useState(null);
   const [editFormData, setEditFormData] = useState({
     title: "",
@@ -191,6 +193,7 @@ function Workspace() {
   };
 
   const openTaskEditor = (task) => {
+    if (!canManageSharedTasks) return;
     setEditImageFile(null);
     setEditingTask(task);
     setEditFormData({
@@ -234,7 +237,7 @@ function Workspace() {
 
   const saveTaskEdit = async (event) => {
     event.preventDefault();
-    if (!editingTask || !editFormData.title.trim() || savingTaskEdit) return;
+    if (!canManageSharedTasks || !editingTask || !editFormData.title.trim() || savingTaskEdit) return;
     if (editFormData.startDate && editFormData.dueDate && editFormData.startDate > editFormData.dueDate) {
       showToast(t("วันเริ่มต้องไม่อยู่หลังวันครบกำหนด", "Start date must be on or before the due date"), "error");
       return;
@@ -418,7 +421,6 @@ function Workspace() {
           {!loadingTasks && !sharedTasks.length && <p className="workspace-task-empty">{t("ยังไม่มีงานใน พื้นที่ทำงาน นี้", "No tasks in this workspace yet")}</p>}
           {sharedTasks.map((task) => {
             const assignee = members.find((member) => member.user_id === task.assignedTo);
-            const canEditTask = canManageSharedTasks;
             return <article className="workspace-task" key={task.id}>
               <div className="workspace-task-topline">
                 <button type="button" className={`workspace-task-check ${task.status === "Completed" ? "is-complete" : ""}`} aria-label={task.status === "Completed" ? t("ทำเครื่องหมายว่ายังไม่เสร็จ", "Mark as incomplete") : t("ทำเครื่องหมายว่าเสร็จ", "Mark as completed")} onClick={() => toggleTaskStatus(task)}>
@@ -434,7 +436,8 @@ function Workspace() {
                     <option value="">{t("ยังไม่มอบหมาย", "Unassigned")}</option>
                     {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name}</option>)}
                   </select>
-                  {canEditTask && <button type="button" className="workspace-edit-task" onClick={() => openTaskEditor(task)}>{t("แก้ไข", "Edit")}</button>}
+                  <button type="button" className="workspace-view-task" onClick={() => setViewingTask(task)}>{t("ดูรายละเอียด", "Details")}</button>
+                  {canManageSharedTasks && <button type="button" className="workspace-edit-task" onClick={() => openTaskEditor(task)}>{t("แก้ไข", "Edit")}</button>}
                 </div>
               </div>
               <div className="workspace-task-meta"><span>{task.status === "Completed" ? t("เสร็จแล้ว", "Completed") : t("กำลังดำเนินการ", "Open")}</span><span>{t("ช่วงวันที่", "Dates")}: {formatDisplayDate(task.startDate) || t("ไม่ระบุ", "Not set")} – {formatDisplayDate(task.dueDate) || t("ไม่ระบุ", "Not set")}</span><span>{t("ผู้รับผิดชอบ", "Assigned to")}: {assignee?.display_name || t("ไม่มี", "Nobody")}</span></div>
@@ -454,6 +457,13 @@ function Workspace() {
         onRemoveImage={handleRemoveEditImage}
         isSubmitting={savingTaskEdit}
         tr={t}
+      />
+      <TaskDetailsModal
+        task={viewingTask}
+        assigneeName={members.find((member) => member.user_id === viewingTask?.assignedTo)?.display_name || ""}
+        onClose={() => setViewingTask(null)}
+        tr={t}
+        formatDate={formatDisplayDate}
       />
     </main>
   );

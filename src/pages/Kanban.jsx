@@ -10,6 +10,7 @@ import { useSettings } from '../context/useSettings';
 import './Kanban.css';
 import TaskModal from "../components/TaskModal";
 import { canEditTaskDetails } from "../lib/taskPermissions";
+import { TaskOriginBadge } from "../components/TaskOrigin";
 
 const COLUMNS = [
   { id: 'Not Started', label: 'รอดำเนินการ', key: 'col-not-started' },
@@ -412,6 +413,7 @@ function Kanban() {
                               <div className="kanban-due-wrap">
                                 {getTaskDateLabels(task.dueDate, task.status)}
                               </div>
+                              <TaskOriginBadge task={task} isEnglish={isEnglish} />
                             </div>
 
                             <div className="kanban-card-actions">

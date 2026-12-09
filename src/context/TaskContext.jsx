@@ -3,6 +3,7 @@ import { TaskContext } from "./taskContextDef";
 import { DEFAULT_TASK_COLOR } from "../constants/taskColors";
 import { supabase } from "../lib/supabase";
 import { getLocalDateString } from "../lib/date";
+import { canEditTaskDetails } from "../lib/taskPermissions";
 import {
   uploadTaskImage,
   removeStorageFile,
@@ -45,6 +46,7 @@ const mapTaskFromDatabase = (task) => ({
   tags: Array.isArray(task.tags) ? task.tags : [],
   checklist: Array.isArray(task.checklist) ? task.checklist : [],
   workspaceId: task.workspace_id || "",
+  createdBy: task.user_id || "",
   assignedTo: task.assigned_to || "",
 });
 
@@ -381,6 +383,9 @@ export function TaskProvider({ children }) {
     if (!authUser) throw new Error("กรุณาเข้าสู่ระบบก่อนแก้ไขงาน");
 
     const oldTask = tasks.find((t) => t.id === id);
+    if (oldTask?.workspaceId && !canEditTaskDetails(oldTask)) {
+      throw new Error("Only workspace owners and admins can edit task details.");
+    }
     let uploadedStoragePath = null;
 
     // หากมีการแนบไฟล์รูปภาพใหม่ ให้อัปโหลดไปยัง Supabase Storage
@@ -561,6 +566,7 @@ export function TaskProvider({ children }) {
       value={{
         tasks,
         user,
+        currentUserId,
         loadingTasks,
         tasksError,
         fetchTasks,

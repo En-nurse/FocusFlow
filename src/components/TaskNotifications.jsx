@@ -3,6 +3,7 @@ import { useTasks } from "../context/useTasks";
 import { useToast } from "../context/useToast";
 import { useSettings } from "../context/useSettings";
 import { getLocalDateString, useLocalDateString } from "../lib/date";
+import { appendNotification } from "../lib/notificationStore";
 
 const addDays = (dateString, days) => {
   const [year, month, day] = dateString.split("-").map(Number);
@@ -73,7 +74,9 @@ function TaskNotifications() {
       // Keep the in-memory session guard if browser storage is unavailable.
     }
 
-    showToast(newLines.join(" · "), "info", 6000);
+    const message = newLines.join(" · ");
+    appendNotification(message, "info");
+    showToast(message, "info", 6000);
   }, [today, tasks, loadingTasks, tasksError, settings.language, settings.notifications, showToast, user.email]);
 
   return null;

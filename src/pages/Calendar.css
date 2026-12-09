@@ -225,6 +225,9 @@
 }
 
 .calendar-timeline-event {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   align-self: stretch;
   overflow: hidden;
@@ -242,6 +245,9 @@
   font-weight: 600;
   cursor: pointer;
 }
+.calendar-timeline-event > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.calendar-timeline-event .task-origin-symbol { width: 18px; height: 18px; }
+.calendar-timeline-event .task-origin-symbol svg { width: 12px; height: 12px; }
 
 .calendar-timeline-event:hover { filter: brightness(1.12); }
 .calendar-timeline-event.completed { opacity: 0.62; text-decoration: line-through; }
@@ -661,6 +667,17 @@
   word-break: break-word;
   transition: color 0.2s, text-decoration 0.2s;
 }
+
+.calendar-task-title-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.calendar-task-title-button:hover { color: var(--accent-color); }
+.calendar-task-title-button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; border-radius: 3px; }
 
 .date-task-title.done {
   text-decoration: line-through;

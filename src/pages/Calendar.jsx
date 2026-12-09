@@ -9,7 +9,9 @@ import { getCalendarWeekStartPreference } from "../lib/preferences";
 import { useSettings } from "../context/useSettings";
 import "./Calendar.css";
 import TaskModal from "../components/TaskModal";
+import TaskDetailsModal from "../components/TaskDetailsModal";
 import { canEditTaskDetails } from "../lib/taskPermissions";
+import { TaskOriginBadge } from "../components/TaskOrigin";
 
 const monthNames = [
   "January",
@@ -79,7 +81,9 @@ function Calendar() {
     : baseDays;
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDateStr, setSelectedDateStr] = useState(todayStr);
+  const visibleTasks = tasks;
   const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
+  const [viewingTask, setViewingTask] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Add Task Modal State (Exact match with Image 2)
@@ -214,7 +218,7 @@ function Calendar() {
   };
 
   // Group tasks for selected date (including tasks that span across dates)
-  const tasksForSelectedDate = tasks.filter((t) => {
+  const tasksForSelectedDate = visibleTasks.filter((t) => {
     const { actualStart, actualEnd } = getTaskDateRange(t);
     if (!actualStart && !actualEnd) return false;
     return selectedDateStr >= actualStart && selectedDateStr <= actualEnd;
@@ -367,7 +371,7 @@ function Calendar() {
     for (let day = 1; day <= totalDays; day++) {
       const d = String(day).padStart(2, "0");
       const dateStr = `${year}-${m}-${d}`;
-      const dayTasks = tasks.filter((t) => {
+      const dayTasks = visibleTasks.filter((t) => {
         const { actualStart, actualEnd } = getTaskDateRange(t);
         if (!actualStart && !actualEnd) return false;
         return dateStr >= actualStart && dateStr <= actualEnd;
@@ -378,7 +382,7 @@ function Calendar() {
 
       // Show up to 2 stacked task bars directly inside the cell
       const maxVisiblePills = 2;
-      const visibleTasks = dayTasks.slice(0, maxVisiblePills);
+      const visibleDayTasks = dayTasks.slice(0, maxVisiblePills);
       const hiddenCount = dayTasks.length - maxVisiblePills;
 
       cells.push(
@@ -401,7 +405,7 @@ function Calendar() {
 
           {/* Stacked Task Bars Inside Cell */}
           <div className="cell-tasks-stack">
-            {visibleTasks.map((t) => {
+            {visibleDayTasks.map((t) => {
               const { actualStart, actualEnd } = getTaskDateRange(t);
               const isMultiDay = actualStart && actualEnd && actualStart !== actualEnd;
               const isStartDay = dateStr === actualStart;
@@ -424,6 +428,7 @@ function Calendar() {
                     }}
                   />
                   <span className="pill-title">{t.title}</span>
+                  <TaskOriginBadge task={t} isEnglish={isEnglish} />
                 </div>
               );
             })}
@@ -436,7 +441,7 @@ function Calendar() {
       );
     }
     return cells;
-  }, [firstDayIndex, totalDays, year, month, tasks, selectedDateStr, todayStr, isEnglish]);
+  }, [firstDayIndex, totalDays, year, month, visibleTasks, selectedDateStr, todayStr, isEnglish]);
 
   // Alternate full-month view: tasks are rendered as continuous bars across
   // the days they occupy, split into weekly segments when they cross a row.
@@ -458,7 +463,7 @@ function Calendar() {
       // Place events in chronological order before assigning lanes. Without
       // this, a later single-day task can reserve the first lane first and
       // push an earlier, non-overlapping task down even when that day has room.
-      const chronologicallySortedTasks = [...tasks].sort((a, b) => {
+      const chronologicallySortedTasks = [...visibleTasks].sort((a, b) => {
         const aRange = getTaskDateRange(a);
         const bRange = getTaskDateRange(b);
         return aRange.actualStart.localeCompare(bRange.actualStart)
@@ -478,7 +483,7 @@ function Calendar() {
       });
       return { dates, segments, laneCount: Math.max(1, occupiedUntil.length) };
     });
-  }, [year, month, totalDays, weekStartsOnMonday, tasks]);
+  }, [year, month, totalDays, weekStartsOnMonday, visibleTasks]);
 
   return (
     <div className="calendar-page">
@@ -586,10 +591,11 @@ function Calendar() {
                             className={`calendar-timeline-event ${(task.status || "Not Started") === "Completed" ? "completed" : ""}`}
                             style={{ gridColumn: `${startColumn + 1} / ${endColumn + 2}`, gridRow: laneIndex + 1, "--task-color": task.color || DEFAULT_TASK_COLOR }}
                             title={task.title}
-                            onClick={() => canEditTaskDetails(task) && handleOpenEditModal(task)}
-                            disabled={!canEditTaskDetails(task)}
+                            onClick={() => canEditTaskDetails(task) ? handleOpenEditModal(task) : setViewingTask(task)}
+                            aria-label={canEditTaskDetails(task) ? tr(`แก้ไข ${task.title}`, `Edit ${task.title}`) : tr(`ดูรายละเอียด ${task.title}`, `View details for ${task.title}`)}
                           >
-                            {task.title}
+                            <TaskOriginBadge task={task} isEnglish={isEnglish} />
+                            <span>{task.title}</span>
                           </button>
                         ))}
                       </div>
@@ -761,11 +767,15 @@ function Calendar() {
                                 </svg>
                               )}
                             </button>
-                            <span
-                              className={`date-task-title ${(task.status || "Not Started") === "Completed" ? "done" : ""}`}
+                            <button
+                              type="button"
+                              className={`date-task-title calendar-task-title-button ${(task.status || "Not Started") === "Completed" ? "done" : ""}`}
+                              onClick={() => canEditTaskDetails(task) ? handleOpenEditModal(task) : setViewingTask(task)}
+                              aria-label={canEditTaskDetails(task) ? tr(`แก้ไข ${task.title}`, `Edit ${task.title}`) : tr(`ดูรายละเอียด ${task.title}`, `View details for ${task.title}`)}
                             >
                               {task.title}
-                            </span>
+                            </button>
+                            <TaskOriginBadge task={task} isEnglish={isEnglish} />
                           </div>
                           <div className="task-card-mini-actions">
                             {canEditTaskDetails(task) && <button
@@ -789,7 +799,7 @@ function Calendar() {
                                 <path d="m15 5 4 4" />
                               </svg>
                             </button>}
-                            <button
+                            {canEditTaskDetails(task) && <button
                               type="button"
                               className="task-action-mini-btn delete-btn"
                               onClick={() =>
@@ -798,7 +808,7 @@ function Calendar() {
                               title={tr("ลบงานนี้", "Delete this task")}
                             >
                               ✕
-                            </button>
+                            </button>}
                           </div>
                         </div>
 
@@ -892,6 +902,13 @@ function Calendar() {
         isSubmitting={isSubmitting}
         tr={tr}
         requireDates
+      />
+
+      <TaskDetailsModal
+        task={viewingTask}
+        onClose={() => setViewingTask(null)}
+        tr={tr}
+        formatDate={(date) => formatCalendarDate(date, settings.language)}
       />
 
       {/* Fullscreen Lightbox Modal */}

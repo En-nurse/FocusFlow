@@ -1,0 +1,16 @@
+.task-origin-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+.task-origin-symbol svg { width: 13px; height: 13px; }
+.task-origin-symbol.team { color: #075985; background: #dff4ff; }
+
+html[data-theme="dark"] .task-origin-symbol.team,
+[data-theme="dark"] .task-origin-symbol.team { color: #7dd3fc; background: #12354b; }

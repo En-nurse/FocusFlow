@@ -10,6 +10,7 @@ import { useSettings } from '../context/useSettings';
 import { canEditTaskDetails } from '../lib/taskPermissions';
 import './MyTasks.css';
 import TaskModal from "../components/TaskModal";
+import { TaskOriginBadge } from "../components/TaskOrigin";
 
 function MyTasks() {
   const { settings } = useSettings();
@@ -369,6 +370,7 @@ function MyTasks() {
                     </svg>
                     {formatDisplayDate(task.dueDate) || tr("ไม่ระบุ", "No due date")}
                   </span>
+                  <TaskOriginBadge task={task} isEnglish={isEnglish} />
                   {getDueBadge(task.dueDate, task.status)}
                 </div>
 
@@ -475,7 +477,7 @@ function MyTasks() {
                   <div className="task-checklist-progress">{tr("รายการตรวจสอบ", "Checklist")} {task.checklist.filter((item) => item.done).length}/{task.checklist.length}</div>
                   {task.checklist.map((item, index) => (
                     <label className="task-checklist-item" key={`${index}-${item.text}`}>
-                      <input type="checkbox" checked={Boolean(item.done)} onChange={async () => {
+                      <input type="checkbox" checked={Boolean(item.done)} disabled={!canEditTaskDetails(task)} onChange={async () => {
                         const checklist = task.checklist.map((entry, entryIndex) => entryIndex === index ? { ...entry, done: !entry.done } : entry);
                         try { await updateTask(task.id, { checklist }); } catch (error) { showToast(error.message || tr("อัปเดตรายการตรวจสอบไม่สำเร็จ", "Could not update checklist"), "error"); }
                       }} />

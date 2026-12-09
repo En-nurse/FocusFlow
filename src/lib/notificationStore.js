@@ -16,7 +16,8 @@ export const getNotificationStorageKey = () => {
 export const readNotificationItems = (key = getNotificationStorageKey()) => {
   try {
     const value = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(value) ? value : [];
+    // Older builds stored every toast here. Keep only actionable reminder records.
+    return Array.isArray(value) ? value.filter((item) => item?.source === "task-reminder") : [];
   } catch {
     return [];
   }
@@ -40,6 +41,7 @@ export const appendNotification = (message, type = "info") => {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     message: String(message || ""),
     type,
+    source: "task-reminder",
     createdAt: new Date().toISOString(),
     read: false,
   };
